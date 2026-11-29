@@ -1,0 +1,29 @@
+/* Mission-side "adventure" UI: boss HP bar, quest objectives, star rating. */
+.boss-hp { display:flex; align-items:center; gap:14px; padding:12px 14px; margin:0 0 16px;
+  border:3px solid var(--accent-3); background:var(--bg-1); box-shadow:var(--shadow); }
+.boss-hp img { width:64px; height:64px; object-fit:contain; image-rendering:pixelated; flex:none; }
+.boss-hp-main { flex:1; min-width:0; }
+.boss-hp-name { font-weight:bold; color:var(--text-0); display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.boss-hp-name small { color:var(--text-2); font-weight:normal; }
+.boss-hp-track { height:18px; margin-top:6px; border:2px solid var(--border); background:var(--bg-2); overflow:hidden; }
+.boss-hp-fill { height:100%; background:repeating-linear-gradient(90deg,var(--accent-3) 0 10px,#d86a3d 10px 20px);
+  transition:width .6s steps(10); }
+.boss-hp.defeated { border-color:var(--success); }
+.boss-hp.defeated .boss-hp-fill { width:0 !important; }
+.boss-hp-quote { margin-top:6px; font-size:12px; color:var(--text-1); font-style:italic; }
+
+.quest-banner { border:3px solid var(--gold); background:var(--bg-1); padding:14px 16px; box-shadow:var(--shadow); }
+.quest-banner-title { color:var(--gold); font-weight:bold; letter-spacing:1px; margin-bottom:8px; }
+.quest-objectives { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.quest-objectives li { display:flex; gap:8px; color:var(--text-1); }
+.quest-objectives li::before { content:"\2610"; color:var(--text-2); }
+.quest-objectives li.done { color:var(--success); text-decoration:line-through; }
+.quest-objectives li.done::before { content:"\2611"; color:var(--success); }
+.quest-rewards { margin-top:10px; font-size:13px; color:var(--text-2); }
+
+.quest-result { text-align:center; padding:18px; margin:0 0 24px; border:3px solid var(--border); background:var(--bg-1); box-shadow:var(--shadow); }
+.quest-result.clear { border-color:var(--gold); }
+.quest-result.fail { border-color:var(--danger); }
+.quest-stars { font-size:40px; letter-spacing:6px; color:var(--gold); line-height:1.1; }
+.quest-result-title { font-weight:bold; margin-top:6px; color:var(--text-0); }
+.quest-result-sub { font-size:13px; color:var(--text-1); margin-top:4px; }

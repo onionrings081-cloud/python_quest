@@ -361,19 +361,25 @@ def create_app(config_class=Config):
     db.init_app(app)
     login_manager.init_app(app)
 
-    with app.app_context():
-        db.create_all()
-        _ensure_schema_up_to_date(app)
-        _ensure_string_village(app)
-        _ensure_numeric_village(app)
-        _ensure_boolean_village(app)
-        _ensure_function_scope_village(app)
-        _ensure_loops_sequence_village(app)
-        _ensure_dictionaries_sets_village(app)
-        _ensure_classes_object_village(app)
-        _ensure_oop_village(app)
-        _ensure_village_order(app)
-        _ensure_mission_upgrades(app)
+    # On Vercel every cold start would re-run all of this against the remote
+    # database (slow, can time out). The tables/content are already set up by
+    # database/migrate_to_remote.py, so skip it there. Locally it runs as before.
+    # Set RUN_STARTUP_TASKS=1 on Vercel to force it once after you change the schema.
+    _on_vercel = bool(os.environ.get("VERCEL")) and os.environ.get("RUN_STARTUP_TASKS") != "1"
+    if not _on_vercel:
+        with app.app_context():
+            db.create_all()
+            _ensure_schema_up_to_date(app)
+            _ensure_string_village(app)
+            _ensure_numeric_village(app)
+            _ensure_boolean_village(app)
+            _ensure_function_scope_village(app)
+            _ensure_loops_sequence_village(app)
+            _ensure_dictionaries_sets_village(app)
+            _ensure_classes_object_village(app)
+            _ensure_oop_village(app)
+            _ensure_village_order(app)
+            _ensure_mission_upgrades(app)
 
     from routes.main import bp as main_bp
     from routes.auth import bp as auth_bp

@@ -2,4 +2,4 @@ venv/
 __pycache__/
 *.pyc
 .env
-database/python_quest.db
+.vercel
