@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Activity Log — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">🗒 Admin Activity Log</div>
+</div>
+
+<p class="text-muted mb-16" style="font-size:12px;">
+  Accurate record of admin actions that changed something in the student portal — student accounts &amp; progress,
+  worlds, lessons, quizzes, Daily Quiz questions, coding challenges, and announcements. Nothing here is seeded or
+  faked; an entry only exists because that action really happened.
+</p>
+
+<form method="GET" class="mb-16">
+  <input type="text" name="q" value="{{ q }}" placeholder="Search by action, target, or admin…" style="max-width:360px;">
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>When</th><th>Admin</th><th>Action</th><th>Target</th><th>Detail</th></tr>
+    </thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <td class="text-muted" style="white-space:nowrap; font-size:12px;">{{ e.created_at.strftime('%b %d, %Y %I:%M %p') }}</td>
+        <td>{{ e.admin_name }}</td>
+        <td>{{ e.action }}</td>
+        <td>
+          {% if e.target_name %}
+            {% if e.target_type %}<span class="pill pill-easy">{{ e.target_type.replace('_', ' ').title() }}</span>{% endif %}
+            {{ e.target_name }}
+          {% else %}
+            <span class="text-muted">—</span>
+          {% endif %}
+        </td>
+        <td class="text-muted" style="font-size:12px; max-width:320px;">{{ e.detail or "" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">No activity recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% from "student/_world_islands.html" import render_island %}
+{% block title %}World Map — Python Quest{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dialogue.css') }}">
+{% endblock %}
+{% block content %}
+<div class="world-map-page">
+<div class="topbar wm-topbar">
+  <div>
+    <div class="topbar-title">🗺 Python World</div>
+    <div class="topbar-sub">Complete each world to unlock the next.</div>
+  </div>
+  <button type="button" class="btn btn-ghost vn-launch-btn" onclick="window.pqIntroDialogue.playMenu(mikeFAQ)">
+    📜 Talk to Mike the Great
+  </button>
+</div>
+
+<div class="world-map world-map--open">
+  {# Islands with hand-made art. Other worlds stay hidden until their art is ready. #}
+  {% set legacy_island = {'input-forest': 2, 'condition-castle': 3, 'loop-dungeon': 4, 'list-mountain': 5, 'function-tower': 6} %}
+  {% for item in world_status if item.world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+    <a href="{{ url_for('student.world_detail', slug=item.world.slug) if item.unlocked else '#' }}"
+       class="world-tile {{ 'unlocked' if item.unlocked else 'locked' }} {{ 'complete' if item.completed else '' }}"
+       style="{{ 'pointer-events:none;' if not item.unlocked }}">
+      <div class="world-island-big{{ ' world-island-big--tall' if item.world.slug == 'string-village' else ' world-island-big--wide' if item.world.slug in ['boolean-village', 'function-scope-village'] else ' world-island-big--square' if item.world.slug == 'loops-sequence-village' else ' world-island-big--sky' if item.world.slug == 'dictionaries-sets-village' else ' world-island-big--scrap' if item.world.slug == 'classes-object-village' else ' world-island-big--jungle' if item.world.slug == 'oop-village' else '' }}">
+        {% if item.world.slug == 'variables-village' %}
+          <img src="{{ url_for('static', filename='images/variables_village_island.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'numeric-village' %}
+          <img src="{{ url_for('static', filename='images/numeric_village_island.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'string-village' %}
+          <img src="{{ url_for('static', filename='images/string_village_island.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'boolean-village' %}
+          <img src="{{ url_for('static', filename='images/boolean_village_island.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'function-scope-village' %}
+          <img src="{{ url_for('static', filename='images/function_scope_village_island.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'loops-sequence-village' %}
+          <img src="{{ url_for('static', filename='images/loops_sequence_village_island.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'dictionaries-sets-village' %}
+          <img src="{{ url_for('static', filename='images/dictionaries_sets_village_island.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'classes-object-village' %}
+          <img src="{{ url_for('static', filename='images/classes_object_village_island_v2.png') }}" alt="{{ item.world.name }}">
+        {% elif item.world.slug == 'oop-village' %}
+          <img src="{{ url_for('static', filename='images/oop_village_island.png') }}" alt="{{ item.world.name }}">
+        {% else %}
+          {{ render_island(legacy_island.get(item.world.slug, item.world.order_index), item.world.id) }}
+        {% endif %}
+        {% if not item.unlocked %}
+          <span class="world-status-badge badge-locked" title="Locked">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+          </span>
+        {% endif %}
+      </div>
+      <div class="world-name-plate">{{ item.world.name }} Island</div>
+      {% if item.completed %}<span class="pill pill-easy">✓ Completed</span>
+      {% elif item.unlocked and item.boss_pending %}<span class="pill pill-medium">{{ item.progress }}/{{ item.total }} missions · Boss pending</span>
+      {% elif item.unlocked %}<span class="pill pill-medium">{{ item.progress }}/{{ item.total }} missions</span>
+      {% else %}<span class="pill pill-locked">🔒 Locked</span>{% endif %}
+    </a>
+  {% endfor %}
+</div>
+{# FINAL BATTLE passage: only appears once EVERY village (missions + boss) is complete #}
+{% if final_battle.unlocked %}
+<div class="final-battle-passage" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 20px 50px;">
+  <p class="text-muted" style="font-size:13px;text-align:center;">All nine villages are safe. A violet rift is open at the edge of the realm.</p>
+  <a href="{{ url_for('student.final_boss_fight') }}" class="btn btn-primary">{{ '🌌 Return to the Void Gate' if final_battle.defeated else '⚔ Enter the Void Gate · Final Battle' }}</a>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dialogue.js') }}"></script>
+<script>
+  // Wrapped in a function so this script can safely run again every time
+  // page-nav.js swaps the World Map back in (top-level `const`s would throw
+  // "already been declared" on the 2nd run and kill the whole script).
+  (function () {
+  // ---- Intro cutscene: Mike the Great appoints the player as protector ----
+  const heroName = {{ ((current_user.profile.display_nickname if current_user.profile else None) or current_user.username or current_user.full_name) | tojson }};
+  const heroLevel = {{ hero_level }};
+  const heroTierKey = {{ hero_tier.key | tojson }};
+  const heroTierName = {{ hero_tier.name | tojson }};
+
+  window.pqIntroDialogue = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "mike",   line: "So... you're finally awake. Good. There isn't much time." },
+      { speaker: "mike",   line: "I am Mike the Great — architect of this realm, and keeper of every village you see scattered across that map." },
+      { speaker: "mike",   line: "I built this world with my own two hands. And now, piece by piece, it is falling apart." },
+      { speaker: "mike",   line: "Bugs. Monsters born from broken logic. Chaos creeping in wherever there should be order." },
+      { speaker: "mike",   line: "I searched through countless souls for someone who could stand against it. In the end, I chose you, " + heroName + "." },
+      { speaker: "player", line: "Me? I don't even remember how I got here." },
+      { speaker: "mike",   line: "None of them ever do, at first. Greatness was never something you remember, " + heroName + " — it's something you earn." },
+      { speaker: "mike",   line: "Every world on that map hides a village waiting for a protector. Learn its secrets. Grow stronger. Defend it." },
+      { speaker: "mike",   line: "Fail, and that village falls silent forever. Succeed, and this realm survives another age." },
+      { speaker: "mike",   line: "The map is open, " + heroName + ". Your journey starts now — go show me what you're made of." },
+      { speaker: "player", line: "...Alright. Let's begin." },
+      { speaker: "mike",   line: "Oh — and if you ever need me, just shout. Or, well, click that little scroll button. I'm always around to answer questions." }
+    ],
+    storageKey: "pq_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='worldmap') }}"
+  });
+
+  // ---- Q&A hub: click "Talk to Mike the Great" any time to ask him things ----
+  // Mike's opening line (and one bonus question) change based on the hero's
+  // current level tier, so returning as a higher-level hero feels different.
+  const TIER_GREETINGS = {
+    tier1: "Back again, " + heroName + "? Good — hero questions. Standard procedure. Pick one, don't be shy.",
+    tier2: "Look who upgraded their wardrobe. Bronze suits you, " + heroName + ". What do you need?",
+    tier3: "Silver and steel now — you're starting to look like you actually belong on that map. Ask away.",
+    tier4: "Crimson and gold, huh? Keep this up and people will start calling YOU great. What's on your mind?",
+    tier5: "A crown, " + heroName + "? Bold. I built this whole realm and you're out here looking more regal than me. Fine — what do you want to know?"
+  };
+
+  const mikeFAQ = {
+    host: "mike",
+    intro: TIER_GREETINGS[heroTierKey] || TIER_GREETINGS.tier1,
+    leaveLabel: "That's all, thanks!",
+    questions: [
+      {
+        question: "What exactly IS this place?",
+        answer: "Officially? A realm of villages, dungeons, and floating islands under my careful design. Unofficially? A training ground I built to turn ordinary people into real Python developers, one broken village at a time."
+      },
+      {
+        question: "How does XP and Leveling work?",
+        answer: "Finish lessons, quizzes, and coding challenges — each one hands you XP. Fill the bar, and — ding — you Level Up. New title, new bragging rights, and yes, I recorded that sound myself."
+      },
+      {
+        question: "What happens if I fail or run out of HP?",
+        answer: "Nothing dramatic, relax. You take a short, humbling nap, your hearts refill, and you try again. No permanent damage — just a little dent in your pride. Coding is basically failing repeatedly until it works. Very heroic, honestly."
+      },
+      {
+        question: "Any tips before I start?",
+        answer: "Start at Variable and Datatype Village, don't skip ahead no matter how tempting Loop Dungeon looks. Read your error messages — they're rude, but honest. And use the hints. There is no 'hint shame' in this realm. I checked. I wrote the rules."
+      }
+    ]
+  };
+
+  // Once the hero has leveled up past tier 1, Mike will happily comment on the new look.
+  if (heroTierKey !== "tier1") {
+    mikeFAQ.questions.push({
+      question: "Why do I look different now?",
+      answer: "Your gear evolves every 10 levels — right now you're a " + heroTierName + " (Level " + heroLevel + "). Keep climbing and by level 40 you'll be strutting around in a literal crown. Check your Profile page to see the full lineup."
+    });
+  }
+
+  // Auto-play once per account the first time they reach the World Map.
+  // This script re-runs fresh every time page-nav.js swaps this page in
+  // (no real reload happens after the first), so just call this
+  // directly instead of waiting for DOMContentLoaded, which only fires
+  // once ever.
+  window.pqIntroDialogue.play();
+
+  // The "Talk to Mike the Great" button's inline onclick looks this up on window.
+  window.mikeFAQ = mikeFAQ;
+  })();
+</script>
+{% endblock %}

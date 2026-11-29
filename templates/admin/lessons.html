@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Manage Lessons — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">📖 Manage Lessons</div>
+  <a href="{{ url_for('admin.lesson_new') }}" class="btn btn-primary">+ New Lesson</a>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>Title</th><th>World</th><th>XP</th><th>Published</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for l in lessons %}
+      <tr>
+        <td>{{ l.title }}</td>
+        <td>{{ l.world.name }}</td>
+        <td>{{ l.xp_reward }}</td>
+        <td><span class="pill {{ 'pill-easy' if l.is_published else 'pill-locked' }}">{{ 'Yes' if l.is_published else 'No' }}</span></td>
+        <td>
+          <a href="{{ url_for('admin.lesson_edit', lesson_id=l.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+          <form method="POST" action="{{ url_for('admin.lesson_delete', lesson_id=l.id) }}" style="display:inline;" onsubmit="return confirm('Delete this lesson?');">
+            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">No lessons yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

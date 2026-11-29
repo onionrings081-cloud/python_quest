@@ -1,0 +1,27 @@
+{# Daily Quiz widget. The markup inside #dqRoot is drawn by static/js/daily_quiz.js
+   from the JSON below. Correct answers are NOT in this JSON until answered. #}
+<section class="dq" id="dqRoot" aria-labelledby="dqTitle"
+         data-answer-url="{{ url_for('student.daily_quiz_answer') }}">
+  <header class="dq-head">
+    <div class="dq-head-left">
+      <div class="dq-emblem" aria-hidden="true">📜</div>
+      <div>
+        <h3 class="dq-title" id="dqTitle">Daily Quiz</h3>
+        <div class="dq-sub">{{ daily_quiz.total }} random questions · a fresh set every day</div>
+      </div>
+    </div>
+    <div class="dq-head-right">
+      <span class="dq-date">{{ daily_quiz.dateLabel }}</span>
+      <span class="dq-earned" title="Earned from today's quiz">
+        <span>⚡ <b data-dq="xp-total">{{ daily_quiz.xpTotal }}</b> XP</span>
+        <span>🪙 <b data-dq="coins-total">{{ daily_quiz.coinsTotal }}</b></span>
+      </span>
+    </div>
+  </header>
+
+  <ol class="dq-track" id="dqTrack" aria-label="Quiz progress"></ol>
+  <div class="dq-stage" id="dqStage" aria-live="polite">
+    <noscript><p class="dq-noscript">Turn on JavaScript to play the Daily Quiz.</p></noscript>
+  </div>
+</section>
+<script type="application/json" id="dqData">{{ daily_quiz|tojson }}</script>

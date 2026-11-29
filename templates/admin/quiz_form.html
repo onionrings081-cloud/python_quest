@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if quiz else 'New' }} Quiz — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar"><div class="topbar-title">{{ 'Edit' if quiz else 'New' }} Quiz</div></div>
+<form method="POST" class="card mb-24" style="max-width:700px;">
+  <div class="grid grid-2">
+    <div class="form-group">
+      <label>World</label>
+      <select name="world_id" required>
+        {% for w in worlds %}<option value="{{ w.id }}" {{ 'selected' if quiz and quiz.world_id==w.id }}>{{ w.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group"><label>Title</label><input type="text" name="title" value="{{ quiz.title if quiz else '' }}" required></div>
+  </div>
+  <div class="form-group">
+    <label>Difficulty</label>
+    <select name="difficulty">
+      {% for d in ['easy','medium','hard'] %}<option value="{{ d }}" {{ 'selected' if quiz and quiz.difficulty==d }}>{{ d.title() }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="checkbox-row mb-16"><input type="checkbox" name="is_published" id="pub" {{ 'checked' if not quiz or quiz.is_published }}><label for="pub" style="margin:0;">Published</label></div>
+  <button class="btn btn-primary" type="submit">Save Quiz</button>
+  <a href="{{ url_for('admin.quizzes') }}" class="btn btn-ghost">Cancel</a>
+</form>
+
+{% if quiz %}
+<div class="card mb-24">
+  <h4>Questions ({{ quiz.questions|length }})</h4>
+  {% for q in quiz.questions %}
+    <div class="flex-between" style="padding:10px 0; border-bottom:1px solid var(--border);">
+      <div>
+        <strong>{{ q.prompt }}</strong>
+        <p class="text-muted" style="font-size:12px;">Answer: {{ q.correct_answer }} · +{{ q.xp_reward }} XP</p>
+      </div>
+      <form method="POST" action="{{ url_for('admin.question_delete', question_id=q.id) }}" onsubmit="return confirm('Delete this question?');">
+        <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+      </form>
+    </div>
+  {% else %}
+    <p class="text-muted">No questions yet — add one below.</p>
+  {% endfor %}
+</div>
+
+<div class="card" style="max-width:700px;">
+  <h4>Add Question</h4>
+  <form method="POST" action="{{ url_for('admin.question_new', quiz_id=quiz.id) }}">
+    <div class="form-group">
+      <label>Question Type</label>
+      <select name="question_type">
+        <option value="multiple_choice">Multiple Choice</option>
+        <option value="true_false">True/False</option>
+        <option value="identification">Identification</option>
+        <option value="code_output">Code Output</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Prompt</label><textarea name="prompt" required></textarea></div>
+    <div class="form-group"><label>Code Snippet (optional)</label><textarea name="code_snippet"></textarea></div>
+    <div class="form-group"><label>Options (comma-separated, for multiple choice)</label><input type="text" name="options" placeholder="53, 8, 2, Error"></div>
+    <div class="form-group"><label>Correct Answer</label><input type="text" name="correct_answer" required></div>
+    <div class="form-group"><label>Explanation</label><textarea name="explanation"></textarea></div>
+    <div class="grid grid-2">
+      <div class="form-group"><label>XP Reward</label><input type="number" name="xp_reward" value="50"></div>
+      <div class="form-group"><label>Coin Reward</label><input type="number" name="coin_reward" value="10"></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Add Question</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

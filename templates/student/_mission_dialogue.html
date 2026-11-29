@@ -1,0 +1,84 @@
+{# Per-mission RPG dialogue. Include at the end of a page's content block with:
+     md_pack      - dict from services.mission_dialogue.build() (page skips this partial when None)
+     md_lesson_id - the mission's lesson id (used to remember what was already shown)
+     md_autoplay  - "intro" to play the intro on load, "clear" to play the clear scene on load,
+                    "" to wait (the page calls window.pqMdClear.play() itself / uses Replay)
+   Each scene plays once per account per browser; "Replay Dialogue" can show it again. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dialogue.css') }}">
+<script src="{{ url_for('static', filename='js/dialogue.js') }}"></script>
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+    const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+    const pack = {{ {
+      'intro': md_pack['intro'], 'clear': md_pack['clear'],
+    } | tojson }};
+    const characters = {
+      civilian: {
+        name: {{ md_pack['civilian'][0] | tojson }},
+        portrait: "{{ url_for('static', filename='images/characters/' ~ md_pack['civilian'][1]) }}",
+        side: "left"{% if md_pack['civilian'][1] == 'boolean_civilian.png' %},
+        width: "clamp(120px, 15vw, 190px)"  // Boolean village citizen: tall, narrow art, so keep him smaller (same as the village intro cutscene){% endif %}
+
+      },
+      boss: {
+        name: {{ md_pack['boss_name'] | tojson }},
+        portrait: "{{ url_for('static', filename='images/characters/' ~ md_pack['boss_image']) }}",
+        side: "left",
+        big: true
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_portrait) }}",
+        side: "right"
+      }
+    };
+    const toScript = (lines) => lines.map(([speaker, line, copyable]) => ({ speaker, line, copyable }));
+
+    // ONE dialogue instance per page. The engine wires its click/keyboard handlers to
+    // the first instance that builds the overlay, so scenes are swapped in by changing
+    // the script instead of creating a second DialogueSystem. A leftover overlay from a
+    // previous in-app page is removed first so the handlers belong to THIS instance.
+    const oldOverlay = document.getElementById("vnOverlay");
+    if (oldOverlay) oldOverlay.remove();
+    const vn = new DialogueSystem({ characters, script: [], storageKey: null });
+    const playScene = (lines, key, force) => {
+      vn.script = toScript(lines);
+      vn.storageKey = key;
+      vn.play(!!force);
+    };
+    const introKey = "pq_md_intro_{{ current_user.id }}_{{ md_lesson_id }}";
+    const clearKey = "pq_md_clear_{{ current_user.id }}_{{ md_lesson_id }}";
+
+    window.pqMdIntro = { play: (force) => playScene(pack.intro, introKey, force) };
+    window.pqMdClear = { play: (force) => playScene(pack.clear, clearKey, force) };
+
+    // Hint Potion: Russel steps in with a short line, the hint itself, and the hero's reaction.
+    const hintLeads = {{ md_pack['hint_leads'] | tojson if md_pack['hint_leads'] else 'null' }} || [
+      "Stuck, rookie? Listen close.",
+      "Hmm. Let me think like a coder for a second.",
+      "Don't just stare at the screen. Here's what I'd do.",
+      "Easy there. Even veterans get stuck. Here's a nudge."
+    ];
+    const hintReplies = {{ md_pack['hint_replies'] | tojson if md_pack['hint_replies'] else 'null' }} || [
+      "Okay... I think I get it now.",
+      "Ohhh. That makes sense.",
+      "Got it. Let me try again.",
+      "Alright, back to the keyboard."
+    ];
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    window.pqMdHint = (text) => playScene([
+      ["russel", pick(hintLeads)],
+      ["russel", text, true],
+      ["player", pick(hintReplies)]
+    ], null, true);
+
+    {% if md_autoplay == 'intro' %}window.pqMdIntro.play();{% endif %}
+    {% if md_autoplay == 'clear' %}window.pqMdClear.play();{% endif %}
+  })();
+</script>

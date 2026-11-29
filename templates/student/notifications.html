@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Python Quest{% endblock %}
+{% block content %}
+<div class="scene-page notifications-page">
+  <div class="topbar"><div class="topbar-title">🔔 Notifications</div></div>
+  <div class="card">
+    {% for n in items %}
+      <div style="padding:14px 0; border-bottom:1px solid var(--border);">
+        <div class="flex-between">
+          <strong>{{ n.title }}</strong>
+          <span class="text-muted" style="font-size:12px;">{{ n.created_at.strftime('%b %d, %H:%M') }}</span>
+        </div>
+        <p class="text-muted mt-8" style="margin:6px 0 0;">{{ n.message }}</p>
+      </div>
+    {% else %}
+      <div class="empty-state">No notifications yet. Level up, unlock achievements, and defeat bosses to see activity here.</div>
+    {% endfor %}
+  </div>
+</div>{# /.scene-page #}
+{% endblock %}

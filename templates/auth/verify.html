@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ active_theme }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verify Email — Python Quest</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='audio/medieval-theme.mp3') }}" as="audio">
+{% if ui_layout %}
+<script src="{{ url_for('static', filename='js/ui-layout.js') }}"></script>
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+</head>
+<body class="auth-page register-page" data-bgm="medieval">
+<div class="auth-wrap">
+  <div class="auth-stack">
+    <a class="auth-brand" href="{{ url_for('main.landing') }}">
+      <img class="brand-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="Python Quest">
+    </a>
+    <div class="card auth-card">
+      <div class="auth-eyebrow">2-Step Verification</div>
+      <h2>Check Your Gmail</h2>
+      <p class="auth-sub">Enter the 6-digit OTP code we sent to <strong>{{ masked_email }}</strong>.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="toast toast-{{ category }}" style="margin-bottom:14px;">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.verify') }}" autocomplete="off">
+        <div class="form-group">
+          <label>OTP Code</label>
+          <input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                 placeholder="123456" required autofocus autocomplete="one-time-code"
+                 style="text-align:center;letter-spacing:10px;font-size:26px;">
+        </div>
+        <button class="btn btn-primary btn-block auth-submit" type="submit">Verify &amp; Start Your Quest</button>
+      </form>
+
+      <form method="POST" action="{{ url_for('auth.resend_code') }}" style="margin-top:14px;">
+        <button class="btn btn-ghost btn-block" type="submit">Resend OTP</button>
+      </form>
+      <div class="auth-switch">Wrong email? <a href="{{ url_for('auth.register') }}">Go back to sign up</a></div>
+    </div>
+    <a href="{{ url_for('main.landing') }}" class="auth-back">&larr; Back to home</a>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/page-nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bg-music.js') }}"></script>
+{% if ui_layout %}
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply&&window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+</body>
+</html>

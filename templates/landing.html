@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ active_theme }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Quest — Learn Python. Complete Challenges. Become a Coder.</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='audio/medieval-theme.mp3') }}" as="audio">
+{% if ui_layout %}
+<script src="{{ url_for('static', filename='js/ui-layout.js') }}"></script>
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+</head>
+<body class="landing-page" data-bgm="medieval">
+<div class="screen-fx" aria-hidden="true">
+  <div class="vignette-layer"></div>
+  <div class="scan-layer"></div>
+</div>
+<div class="container">
+  <nav class="landing-nav">
+    <div class="brand brand-text" aria-label="Python Quest">
+      <span class="pq-word" aria-hidden="true">
+        <span class="pq-word-top">PYTHON</span>
+        <span class="pq-word-bot"><i></i>QUEST<i></i></span>
+      </span>
+    </div>
+    <div class="flex gap-12">
+      <button class="theme-toggle" id="bgmToggleBtn"><span id="bgmIcon"></span></button>
+      <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Login</a>
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Start Your Quest</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-eyebrow"><span>RPG-style Python learning</span></div>
+    <h1><img class="hero-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="Python Quest"></h1>
+    <div class="hero-divider" aria-hidden="true"><i></i></div>
+    <p class="tagline-lead">Learn Python. Complete Challenges. Become a Coder.</p>
+    <p class="tagline">An RPG-style learning platform where every lesson is a step deeper into the world, every quiz is a battle, and every boss you defeat is a Python concept you've truly mastered.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Start Your Quest</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.login') }}">Login</a>
+    </div>
+
+    <div class="hero-code-window">
+      <div class="window-bar">
+        <span class="dot" style="background:#ff5f56"></span>
+        <span class="dot" style="background:#ffbd2e"></span>
+        <span class="dot" style="background:#27c93f"></span>
+        <span class="window-title">python_quest.py</span>
+      </div>
+<pre><span class="c-p">&gt;&gt;&gt;</span> <span class="c-k">for</span> step <span class="c-k">in</span> <span class="c-f">range</span>(<span class="c-n">1</span>, <span class="c-n">11</span>):
+<span class="c-p">...</span>     <span class="c-f">level_up</span>(step)
+<span class="c-p">...</span>
+LEVEL 1  — Python Rookie      <span class="c-ok">unlocked</span>
+LEVEL 5  — List Master        <span class="c-ok">unlocked</span>
+LEVEL 10 — Python Master      <span class="c-wip">in progress...</span></pre>
+    </div>
+  </section>
+
+  <div class="stats-strip">
+    <div class="stat-plaque"><div class="num">{{ world_count }}</div><div class="stat-label">Worlds to Explore</div></div>
+    <div class="stat-plaque"><div class="num">100%</div><div class="stat-label">Real Python Execution</div></div>
+    <div class="stat-plaque"><div class="num">&infin;</div><div class="stat-label">XP to Earn</div></div>
+  </div>
+
+  <div class="section-heading">
+    <h2>How Python Quest Works</h2>
+    <p>A complete learning loop, gamified from your first line of code to your final boss battle.</p>
+  </div>
+  <div class="grid grid-4">
+    <div class="card feature-card">
+      <div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div>
+      <span class="feature-step">01</span>
+      <h4>Learn</h4>
+      <p>Bite-sized, beginner-friendly lessons with real code examples for every Python topic.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+      <span class="feature-step">02</span>
+      <h4>Code</h4>
+      <p>Solve real coding challenges in a safe sandbox that runs your Python against real test cases.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4.5L6 21l1.5-7.5L2 9h7z"/></svg></div>
+      <span class="feature-step">03</span>
+      <h4>Level Up</h4>
+      <p>Earn XP and coins, level up your character, and unlock new worlds as you master concepts.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg></div>
+      <span class="feature-step">04</span>
+      <h4>Defeat Bosses</h4>
+      <p>Every world ends with a boss battle — a set of harder challenges that prove real mastery.</p>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <h2>The Learning Roadmap</h2>
+    <p>Progress through a full Python curriculum, world by world.</p>
+  </div>
+  <div class="grid grid-3 road-grid">
+    <div class="card road-card">
+      <span class="road-stage">Stage 01</span>
+      <div class="road-worlds"><span>Variable and Datatype Village</span><i class="road-arrow" aria-hidden="true"></i><span>Input Forest</span></div>
+      <p>Master variables, data types, and user input.</p>
+    </div>
+    <div class="card road-card">
+      <span class="road-stage">Stage 02</span>
+      <div class="road-worlds"><span>Condition Castle</span><i class="road-arrow" aria-hidden="true"></i><span>Loop Dungeon</span></div>
+      <p>Conquer conditionals and loops, then defeat the Loop Monster.</p>
+    </div>
+    <div class="card road-card">
+      <span class="road-stage">Stage 03</span>
+      <div class="road-worlds"><span>List Mountain</span><i class="road-arrow" aria-hidden="true"></i><span>Function Tower</span></div>
+      <p>Build real programs with lists and reusable functions.</p>
+    </div>
+    <div class="card road-card">
+      <span class="road-stage">Stage 04</span>
+      <div class="road-worlds"><span>Dictionary Desert</span><i class="road-arrow" aria-hidden="true"></i><span>OOP Kingdom</span></div>
+      <p>Level up into dictionaries and object-oriented programming.</p>
+    </div>
+    <div class="card road-card">
+      <span class="road-stage">Stage 05</span>
+      <div class="road-worlds"><span>Debugging Lab</span></div>
+      <p>Sharpen your instincts by hunting down real bugs.</p>
+    </div>
+    <div class="card road-card road-boss">
+      <span class="road-stage">Final Stage</span>
+      <div class="road-worlds"><span>FINAL PYTHON BOSS</span></div>
+      <p>Prove total mastery in the ultimate challenge.</p>
+    </div>
+  </div>
+
+  <div class="cta-banner">
+    <h2>Ready to begin your quest?</h2>
+    <p>Create your free account and start earning XP in minutes.</p>
+    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Start Your Quest</a>
+  </div>
+
+  <footer>
+    <div class="flex-between">
+      <div>© 2026 Python Quest. Built for learners, by learners.</div>
+      <div>Flask · MySQL · Jinja2</div>
+    </div>
+  </footer>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/page-nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bg-music.js') }}"></script>
+{% if ui_layout %}
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply&&window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+</body>
+</html>

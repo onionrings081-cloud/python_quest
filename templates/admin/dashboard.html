@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar"><div class="topbar-title">🎛 Admin Command Center</div></div>
+
+<div class="grid grid-4 mb-24">
+  <div class="card stat-tile"><span class="label">Total Students</span><span class="value">{{ total_students }}</span></div>
+  <div class="card stat-tile"><span class="label">Active Students</span><span class="value">{{ active_students }}</span></div>
+  <div class="card stat-tile"><span class="label">Challenges Completed</span><span class="value">{{ challenges_completed }}</span></div>
+  <div class="card stat-tile"><span class="label">Average Quiz Score</span><span class="value">{{ avg_score }}%</span></div>
+</div>
+
+<div class="grid grid-2 mb-24">
+  <div class="card">
+    <h4>Topic Performance (All Students)</h4>
+    {% for t in topic_performance %}
+      <div class="flex-between mt-16"><span>{{ t.topic.title() }}</span><span>{{ t.percent }}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:{{ t.percent }}%"></div></div>
+    {% else %}
+      <p class="text-muted">No data yet.</p>
+    {% endfor %}
+    {% if topic_performance and topic_performance[0].percent < 60 %}
+      <p class="text-muted mt-16">💡 Consider assigning additional <strong>{{ topic_performance[0].topic.title() }}</strong> exercises — it's the weakest topic across your students.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h4>World Completion Rates</h4>
+    {% for wc in world_completion %}
+      <div class="flex-between mt-16"><span>{{ wc.world.name }}</span><span>{{ wc.rate }}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:{{ wc.rate }}%"></div></div>
+    {% else %}
+      <p class="text-muted">No worlds yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h4>🏆 Top Students</h4>
+  <table>
+    <thead><tr><th>Student</th><th>Level</th><th>Total XP</th></tr></thead>
+    <tbody>
+      {% for p in top_students %}
+      <tr>
+        <td><a href="{{ url_for('admin.student_detail', user_id=p.user_id) }}">{{ p.user.full_name }}</a></td>
+        <td>{{ p.level }} · {{ p.title }}</td>
+        <td>{{ p.total_xp }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="empty-state">No students yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

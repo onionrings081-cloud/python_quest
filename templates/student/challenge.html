@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ challenge.title }} — Python Quest{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/boss_fight.css') }}">
+{% endblock %}
+{% block content %}
+{% if challenge.world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+<div class="scene-page {{ challenge.world.slug }}-page">
+{% endif %}
+<div class="topbar">
+  <div>
+    <div class="topbar-title">{% if challenge.is_boss_challenge %}👹{% else %}⚔{% endif %} {{ challenge.title }}</div>
+    <div class="topbar-sub">
+      {% if challenge.is_boss_challenge %}<span class="pill pill-boss">BOSS CHALLENGE</span>{% else %}<span class="pill pill-{{ challenge.difficulty }}">{{ challenge.difficulty.title() }}</span>{% endif %}
+      · +{{ challenge.xp_reward }} XP · +{{ challenge.coin_reward }} coins
+    </div>
+  </div>
+  <a href="{{ url_for('student.world_detail', slug=challenge.world.slug) }}" class="btn btn-ghost">← Back</a>
+</div>
+
+<style>
+  /* Task | Compiler | Terminal side by side, all visible without scrolling the page */
+  .pq-ex-main { display:grid; grid-template-columns:minmax(280px,1fr) minmax(360px,1.4fr) minmax(260px,0.9fr);
+                gap:12px; height:calc(100vh - 130px); min-height:460px; }
+  .pq-ex-main > .bf-panel { display:flex; flex-direction:column; min-height:0; margin:0; }
+  .pq-ex-main .bf-editor-wrap { flex:1; min-height:0; }
+  .pq-ex-main .bf-term { flex:1; min-height:0; overflow:auto; }
+  .pq-ex-task { flex:1; min-height:0; overflow:auto; padding:14px 16px; font-size:17px; line-height:1.55; }
+  .pq-ex-task p, .pq-ex-task .card, .pq-ex-task div { font-size:inherit; }
+  .pq-ex-task .text-muted { font-size:15px !important; }
+  .pq-ex-task code { font-size:15px; }
+  .pq-ex-task h4 { font-size:19px; }
+  /* bigger code text: gutter, highlight layer and textarea MUST share the same size + line height */
+  .pq-ex-main .bf-gutter, .pq-ex-main .bf-hl, .pq-ex-main .bf-code-input { font-size:18px !important; line-height:1.6 !important; }
+  .pq-ex-main .bf-term { font-size:17px !important; line-height:1.55 !important; }
+  .pq-ex-main .bf-panel-head { font-size:14px; }
+  .pq-ex-main .bf-editor-foot .btn { font-size:14px; }
+  .pq-ex-main .bf-note { font-size:13px; }
+  .pq-ex-task h4 { margin:10px 0 6px; }
+  .pq-ex-task h4:first-child { margin-top:0; }
+  .pq-ex-task .card { margin:0 0 10px; }
+  .pq-ex-main .bf-editor-foot { flex-wrap:wrap; }
+  @media (max-width: 1000px) {
+    .pq-ex-main { grid-template-columns:1fr; height:auto; }
+    .pq-ex-main .bf-editor-wrap { min-height:300px; }
+    .pq-ex-main .bf-term { min-height:200px; }
+    .pq-ex-task { max-height:none; }
+  }
+</style>
+
+<div class="pq-ex-wrap">
+  <div class="pq-ex-main">
+    <section class="bf-panel" aria-label="Exercise">
+      <div class="bf-panel-head"><span>📖 TASK</span></div>
+      <div class="pq-ex-task">
+        <div id="resultsBox"></div>
+        <h4>What to do</h4>
+        <p>{{ challenge.description }}</p>
+        <p class="text-muted" style="font-size:12px;">Type the full code in the compiler, press <strong>▶ RUN CODE</strong> to try it, then <strong>✔ Check Tests</strong>. When every test passes, press <strong>🚀 Submit</strong>.</p>
+    <div class="card">
+      <h4>Test Cases</h4>
+      {% for tc in challenge.test_cases %}
+        {% if not tc.is_hidden %}
+          <div class="mb-8" style="font-size:13px;">
+            <div class="text-muted">Input: <code>{{ tc.stdin_input or '(none)' }}</code></div>
+            <div class="text-muted">Expected: <code>{{ tc.expected_output }}</code></div>
+          </div>
+        {% endif %}
+      {% endfor %}
+      {% set hidden_count = challenge.test_cases|selectattr('is_hidden')|list|length %}
+      {% if hidden_count %}<p class="text-muted" style="font-size:12px;">+ {{ hidden_count }} hidden test case(s)</p>{% endif %}
+    </div>
+    {% if challenge.hints %}
+    <div class="card mb-16">
+      <div class="flex-between">
+        <h4>💡 Hints</h4>
+        {% if current_user.profile.hint_tokens %}
+          <span class="pill pill-easy">🔮 {{ current_user.profile.hint_tokens }} Hint Token{{ 's' if current_user.profile.hint_tokens != 1 else '' }}</span>
+        {% endif %}
+      </div>
+      {% for hint in challenge.hints %}
+        <div class="flex-between mt-8" id="hint-row-{{ hint.id }}">
+          <span class="text-muted">Hint {{ loop.index }}</span>
+          <button class="btn btn-ghost btn-sm" onclick="buyHint({{ challenge.id }}, {{ hint.id }})">
+            {% if current_user.profile.hint_tokens %}Use Free Token{% else %}Unlock ({{ hint.coin_cost }} 🪙){% endif %}
+          </button>
+        </div>
+        <p class="text-muted" id="hint-content-{{ hint.id }}" style="display:none; font-size:13px;"></p>
+      {% endfor %}
+      <p class="text-muted mt-8" style="font-size:12px;"><a href="{{ url_for('student.shop') }}">🛒 Visit the Shop</a> for more Hint Potions.</p>
+    </div>
+    {% endif %}
+      </div>
+    </section>
+
+    <section class="bf-panel" aria-label="Compiler">
+      <div class="bf-panel-head"><span>⌨ COMPILER</span><span class="bf-tab">exercise.py</span></div>
+      <div class="bf-editor-wrap">
+        <pre class="bf-gutter" id="gutter" aria-hidden="true">1</pre>
+        <div class="bf-code">
+          <pre class="bf-hl" id="hl" aria-hidden="true"></pre>
+          <textarea
+            class="bf-code-input"
+            id="code"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            wrap="off"
+            aria-label="Python code editor"
+            placeholder="# write your code here"
+            data-starter=""
+          ></textarea>
+        </div>
+      </div>
+      <div class="bf-editor-foot">
+        <button type="button" class="btn btn-primary" id="btnRun">▶ RUN CODE</button>
+        <button type="button" class="btn btn-ghost" id="btnClear">↻ Reset</button>
+        <button type="button" class="btn btn-ghost" id="btnCheck">✔ Check Tests</button>
+        <button type="button" class="btn btn-primary" id="btnSubmit">🚀 Submit</button>
+        <span class="bf-note">Ctrl + Enter to run</span>
+      </div>
+    </section>
+
+    <section class="bf-panel" aria-label="Terminal output">
+      <div class="bf-panel-head"><span>🖥 TERMINAL</span><span class="bf-term-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="bf-term" id="term" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+// Practice-compiler URLs (same ones the Practice page gives static/js/practice.js)
+const PRACTICE_START_URL = "{{ url_for('student.practice_start') }}";
+const PRACTICE_INPUT_URL = "{{ url_for('student.practice_input') }}";
+const PRACTICE_STOP_URL = "{{ url_for('student.practice_stop') }}";
+</script>
+<script src="{{ url_for('static', filename='js/practice.js') }}"></script>
+<script>
+// Check Tests / Submit / Hints. Kept in its own function scope so its names can never
+// clash with the ones in practice.js (a clash used to stop these buttons from working).
+(function () {
+  const CHALLENGE_ID = {{ challenge.id }};
+  const RUN_URL = "{{ url_for('student.challenge_run', challenge_id=challenge.id) }}";
+  const SUBMIT_URL = "{{ url_for('student.challenge_submit', challenge_id=challenge.id) }}";
+  const NEXT_MISSION_URL = {{ (next_mission_url or '') | tojson }};
+  const NEXT_MISSION_LABEL = {{ ('🏰 Back to Village' if next_mission_is_last else '➡ Proceed to Next Mission') | tojson }};
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const getCode = () => $('code').value;
+
+  function showBox(html) {
+    const box = $('resultsBox');
+    box.innerHTML = html;
+    // results sit at the top of the Task panel, so bring that panel back to the top
+    const panel = box.closest('.pq-ex-task');
+    if (panel) panel.scrollTop = 0;
+  }
+
+  function renderResults(data, isSubmit) {
+    let html = '<div class="card">';
+    if (data.error) {
+      html += `<p style="color:var(--danger);"><strong>Error:</strong> ${esc(data.error)}</p>`;
+    } else {
+      html += `<h4>${data.passed}/${data.total} Tests Passed</h4>`;
+      (data.results || []).forEach((r, i) => {
+        html += `<div class="test-case-result ${r.passed ? 'pass' : 'fail'}">
+          <span>Test ${i + 1}${r.hidden ? ' (hidden)' : ''}</span>
+          <span>${r.passed ? '✅ PASS' : '❌ FAIL'}</span>
+        </div>`;
+        if (!r.passed && !r.hidden) {
+          html += `<div style="font-size:13px; margin:4px 0 10px 4px;">
+            <div class="text-muted">Input: <code>${esc(r.input || '(none)')}</code></div>
+            <div class="text-muted">Expected: <code style="white-space:pre-wrap;">${esc(r.expected)}</code></div>
+            <div class="text-muted">Your output: <code style="white-space:pre-wrap;">${esc(r.actual) || '(nothing printed)'}</code></div>
+          </div>`;
+        }
+      });
+      if (isSubmit && data.success) {
+        html += `<div class="mt-16" style="padding:16px; border-radius:0; background:rgba(122,155,74,0.12); border:3px solid var(--success);">
+          <strong>✅ CHALLENGE SOLVED!</strong><br>+${data.xp_earned} XP · +${data.coins_earned} coins`;
+        if (data.is_boss) html += `<br><strong>👹 BOSS DEFEATED!</strong>`;
+        html += `</div>`;
+        if (NEXT_MISSION_URL) {
+          html += `<div class="mt-16"><a href="${NEXT_MISSION_URL}" class="btn btn-primary" style="width:100%; text-align:center;">${NEXT_MISSION_LABEL}</a></div>`;
+        }
+        if (window.pqMdClear) setTimeout(() => window.pqMdClear.play(), 700);
+        (data.level_events || []).forEach(ev => {
+          html += `<div class="mt-8" style="padding:12px; border-radius:0; border:3px solid var(--gold);">🎉 LEVEL UP! Level ${ev.level} — ${ev.title}</div>`;
+        });
+        (data.achievements || []).forEach(a => {
+          html += `<div class="mt-8" style="padding:12px; border-radius:0; border:3px solid var(--accent);">🏆 Achievement Unlocked: ${esc(a.name)}</div>`;
+        });
+      } else if (isSubmit) {
+        html += `<p style="color:var(--danger);" class="mt-8">Not quite — check the failing tests above and try again.</p>`;
+      }
+    }
+    html += '</div>';
+    showBox(html);
+  }
+
+  async function post(url, label, isSubmit) {
+    if (!getCode().trim()) {
+      showBox('<div class="card"><p style="color:var(--danger);">Type your code in the compiler first.</p></div>');
+      return;
+    }
+    showBox(`<div class="card">${label}…</div>`);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'code=' + encodeURIComponent(getCode()),
+        credentials: 'same-origin'
+      });
+      let data;
+      try { data = await res.json(); }
+      catch (e) { data = { error: 'The server did not answer properly (status ' + res.status + '). Please try again.' }; }
+      renderResults(data, isSubmit);
+    } catch (e) {
+      renderResults({ error: 'Could not reach the server. Check your connection and try again.' }, isSubmit);
+    }
+  }
+
+  $('btnCheck').addEventListener('click', () => post(RUN_URL, 'Checking tests', false));
+  $('btnSubmit').addEventListener('click', () => post(SUBMIT_URL, 'Submitting', true));
+
+  window.buyHint = async function (challengeId, hintId) {
+    try {
+      const res = await fetch(`/app/challenges/${challengeId}/hint/${hintId}`, { method: 'POST', credentials: 'same-origin' });
+      const data = await res.json();
+      if (!data.ok) { alert(data.error); return; }
+      if (data.used_token) {
+        const rowBtn = document.querySelector(`#hint-row-${hintId} button`);
+        if (rowBtn) rowBtn.textContent = data.hint_tokens ? 'Use Free Token' : 'Unlock (🪙)';
+      }
+      $('hint-content-' + hintId).style.display = 'block';
+      $('hint-content-' + hintId).textContent = data.content;
+      $('hint-row-' + hintId).style.display = 'none';
+      if (window.pqMdHint) window.pqMdHint(data.content);
+    } catch (e) { alert('Could not unlock the hint. Try again.'); }
+  };
+
+  // keep the gutter/highlight in sync with the (empty) editor
+  document.addEventListener('DOMContentLoaded', function () {
+    const ta = $('code');
+    if (ta) ta.dispatchEvent(new Event('input'));
+  });
+})();
+</script>
+{% if challenge.world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+</div>
+{% endif %}
+{% if md_pack %}{% include "student/_mission_dialogue.html" %}{% endif %}
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Students — Python Quest{% endblock %}
+
+{% macro student_table(rows, show_village) %}
+  <table>
+    <thead><tr><th>Name</th><th>Username</th><th>Email</th>{% if show_village %}<th>Village</th>{% endif %}<th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for s in rows %}
+      <tr>
+        <td><a href="{{ url_for('admin.student_detail', user_id=s.id) }}">{{ s.full_name }}</a></td>
+        <td>@{{ s.username }}</td>
+        <td>{{ s.email }}</td>
+        {% if show_village %}<td>{{ s.village.name if s.village else 'Unassigned' }}</td>{% endif %}
+        <td><span class="pill {{ 'pill-easy' if s.is_active_account else 'pill-hard' }}">{{ 'Active' if s.is_active_account else 'Deactivated' }}</span></td>
+        <td>
+          <a href="{{ url_for('admin.student_detail', user_id=s.id) }}" class="btn btn-ghost btn-sm">View</a>
+          <form method="POST" action="{{ url_for('admin.toggle_student_active', user_id=s.id) }}" style="display:inline;">
+            <button class="btn btn-ghost btn-sm" type="submit">{{ 'Deactivate' if s.is_active_account else 'Activate' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.delete_student', user_id=s.id) }}" style="display:inline;"
+                data-msg="Delete {{ s.full_name }} (@{{ s.username }}) permanently? All of their progress, XP and history will be erased. This cannot be undone."
+                onsubmit="return confirm(this.dataset.msg);">
+            <button class="btn btn-ghost btn-sm" type="submit" style="color:var(--danger);">🗑 Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ 6 if show_village else 5 }}" class="empty-state">No students found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endmacro %}
+
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">👥 Student Management</div>
+  <a href="{{ url_for('admin.villages') }}" class="btn btn-primary">🏘 Manage Villages</a>
+</div>
+
+<form method="GET" class="mb-16 flex gap-12" style="flex-wrap:wrap; align-items:center;">
+  <input type="text" name="q" value="{{ q }}" placeholder="Search by name, username, or email…" style="max-width:360px;">
+  <select name="village" onchange="this.form.submit()" style="max-width:220px;">
+    <option value="">All villages</option>
+    {% for v in villages %}
+    <option value="{{ v.id }}" {{ 'selected' if village_filter == v.id|string }}>{{ v.name }} ({{ village_counts.get(v.id, 0) }})</option>
+    {% endfor %}
+    <option value="none" {{ 'selected' if village_filter == 'none' }}>Unassigned ({{ village_counts.get(None, 0) }})</option>
+  </select>
+  <select name="view" onchange="this.form.submit()" style="max-width:200px;">
+    <option value="grouped" {{ 'selected' if view == 'grouped' }}>Grouped by village</option>
+    <option value="list" {{ 'selected' if view == 'list' }}>Flat list</option>
+  </select>
+  <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+</form>
+
+{% if view == 'grouped' %}
+  {% for g in groups %}
+  <div class="card mb-16">
+    <h4 style="margin-bottom:10px;">🏘 {{ g.village.name if g.village else 'Unassigned' }}
+      <span class="text-muted" style="font-size:12px; font-weight:normal;">· {{ g.students|length }} student{{ '' if g.students|length == 1 else 's' }}</span>
+    </h4>
+    {{ student_table(g.students, false) }}
+  </div>
+  {% else %}
+  <div class="card"><p class="empty-state">No students found.</p></div>
+  {% endfor %}
+{% else %}
+<div class="card">
+  {{ student_table(students, true) }}
+</div>
+{% endif %}
+{% endblock %}

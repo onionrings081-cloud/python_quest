@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="topbar-title">{{ student.full_name }}</div>
+    <div class="topbar-sub">@{{ student.username }} · {{ student.email }} · {{ student.village.name if student.village else 'Unassigned' }}</div>
+  </div>
+  <a href="{{ url_for('admin.student_report', user_id=student.id) }}" class="btn btn-primary">📄 View Full Report</a>
+</div>
+
+{% if student.profile %}
+<div class="grid grid-4 mb-24">
+  <div class="card stat-tile"><span class="label">Level</span><span class="value">{{ student.profile.level }}</span></div>
+  <div class="card stat-tile"><span class="label">Total XP</span><span class="value">{{ student.profile.total_xp }}</span></div>
+  <div class="card stat-tile"><span class="label">Coins</span><span class="value">🪙 {{ student.profile.coins }}</span></div>
+  <div class="card stat-tile"><span class="label">Bosses Defeated</span><span class="value">{{ student.profile.bosses_defeated }}</span></div>
+</div>
+{% endif %}
+
+<div class="card mb-24">
+  <h4>Village</h4>
+  <form method="POST" action="{{ url_for('admin.set_student_village', user_id=student.id) }}" class="flex gap-12" style="align-items:flex-end;">
+    <div class="form-group" style="flex:1; margin-bottom:0;">
+      <label>Assigned Village</label>
+      <select name="village_id">
+        <option value="">Unassigned</option>
+        {% for v in villages %}
+        <option value="{{ v.id }}" {{ 'selected' if student.village_id == v.id }}>{{ v.name }}{{ '' if v.is_active else ' (hidden)' }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button>
+  </form>
+</div>
+
+<div class="card mb-24">
+  <h4>Reset Password</h4>
+  <form method="POST" action="{{ url_for('admin.reset_password', user_id=student.id) }}" class="flex gap-12" style="align-items:flex-end;">
+    <div class="form-group" style="flex:1; margin-bottom:0;">
+      <label>New Password</label>
+      <input type="password" name="new_password" required minlength="6">
+    </div>
+    <button class="btn btn-primary" type="submit">Reset</button>
+  </form>
+</div>
+
+<div class="card mb-24" style="border:2px solid var(--danger);">
+  <h4 style="color:var(--danger);">🗑 Delete Student</h4>
+  <p class="text-muted" style="font-size:13px;">Permanently deletes this account and ALL of their data (progress, XP, coins, quiz and coding history, achievements). This cannot be undone. Type the username <strong>{{ student.username }}</strong> to confirm.</p>
+  <form method="POST" action="{{ url_for('admin.delete_student', user_id=student.id) }}" class="flex gap-12" style="align-items:flex-end;"
+        data-msg="Really delete {{ student.full_name }} forever?"
+        onsubmit="return confirm(this.dataset.msg);">
+    <div class="form-group" style="flex:1; margin-bottom:0;">
+      <input type="text" name="confirm_username" placeholder="{{ student.username }}" autocomplete="off" required>
+    </div>
+    <button class="btn btn-primary" type="submit" style="background:var(--danger); border-color:var(--danger);">Delete Student</button>
+  </form>
+</div>
+
+{% if student.profile %}
+<div class="grid grid-2 mb-24">
+  <div class="card">
+    <h4>Set Level</h4>
+    <p class="text-muted" style="font-size:12px;">Currently Level {{ student.profile.level }}. Leveling up pays out the same XP/coins/HP a real level-up would.</p>
+    <form method="POST" action="{{ url_for('admin.set_level', user_id=student.id) }}" class="flex gap-12" style="align-items:flex-end;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Target Level (1–50)</label>
+        <input type="number" name="level" min="1" max="50" value="{{ student.profile.level }}" required>
+      </div>
+      <button class="btn btn-primary" type="submit">Apply</button>
+    </form>
+  </div>
+  <div class="card">
+    <h4>Give Coins</h4>
+    <p class="text-muted" style="font-size:12px;">Currently 🪙 {{ student.profile.coins }}. Adds coins to this student's wallet and sends them a notification.</p>
+    <form method="POST" action="{{ url_for('admin.give_coins', user_id=student.id) }}" class="flex gap-12" style="align-items:flex-end;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Coins (1–1,000,000)</label>
+        <input type="number" name="amount" min="1" max="1000000" placeholder="100" required>
+      </div>
+      <div class="form-group" style="flex:1; margin-bottom:0;">
+        <label>Note (optional)</label>
+        <input type="text" name="note" maxlength="120" placeholder="e.g. Contest prize">
+      </div>
+      <button class="btn btn-primary" type="submit">Give</button>
+    </form>
+  </div>
+  <div class="card">
+    <h4>Intro &amp; Tutorial</h4>
+    {% set ob_pending = (not student.profile.has_completed_onboarding) and student.profile.onboarding_stage != 'done' %}
+    <p class="text-muted" style="font-size:12px;">
+      {% if ob_pending %}<strong>ON</strong> — {{ student.full_name }} will see the cinematic intro and Mike's tutorial the next time they open the game (currently at: {{ student.profile.onboarding_stage }}).
+      {% else %}<strong>OFF</strong> — {{ student.full_name }} has already finished it{% if student.profile.onboarding_completed_at %} ({{ student.profile.onboarding_completed_at.strftime('%b %d, %Y') }}){% endif %}. Turn it ON to show it again. Their progress, XP and nickname are kept.{% endif %}
+    </p>
+    <form method="POST" action="{{ url_for('admin.toggle_student_onboarding', user_id=student.id) }}">
+      {% if ob_pending %}
+      <input type="hidden" name="action" value="off">
+      <button class="btn btn-ghost" type="submit">Turn OFF</button>
+      {% else %}
+      <input type="hidden" name="action" value="on">
+      <button class="btn btn-primary" type="submit">Turn ON (show intro + tutorial again)</button>
+      {% endif %}
+    </form>
+  </div>
+  <div class="card">
+    <h4>Pass All Islands</h4>
+    <p class="text-muted" style="font-size:12px;">Marks every world's lessons, quizzes, and boss fight as complete for this student — unlocks the whole World Map instantly.</p>
+    <form method="POST" action="{{ url_for('admin.complete_all_worlds', user_id=student.id) }}" onsubmit="return confirm('Mark every island as fully passed for {{ student.full_name }}?');">
+      <button class="btn btn-primary" type="submit">Pass All Islands</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <h4>Recent Submissions</h4>
+    <table>
+      <thead><tr><th>Result</th><th>When</th></tr></thead>
+      <tbody>
+        {% for s in submissions %}
+        <tr><td>{{ '✅' if s.is_success else '❌' }} {{ s.passed_count }}/{{ s.total_count }}</td><td>{{ s.submitted_at.strftime('%b %d') }}</td></tr>
+        {% else %}<tr><td colspan="2" class="empty-state">None yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Recent Quiz Attempts</h4>
+    <table>
+      <thead><tr><th>Score</th><th>When</th></tr></thead>
+      <tbody>
+        {% for q in quiz_attempts %}
+        <tr><td>{{ q.score_percent }}%</td><td>{{ q.completed_at.strftime('%b %d') }}</td></tr>
+        {% else %}<tr><td colspan="2" class="empty-state">None yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

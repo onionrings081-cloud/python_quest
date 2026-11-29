@@ -1,0 +1,62 @@
+/* =========================================================
+   Python Quest — Practice Compiler
+   A free-form code + terminal page (no grading, no challenge).
+   Reuses the .bf-panel / .bf-editor-wrap / .bf-term look from
+   boss_fight.css so the compiler feels consistent site-wide.
+   ========================================================= */
+
+/* ---- full-bleed backdrop, same pattern as dashboard/world-map pages ---- */
+.practice-page {
+  position: relative;
+  margin: -28px -32px -60px;
+  padding: 26px 32px 60px;
+  min-height: calc(100vh - 0px);
+  background:
+    linear-gradient(180deg, rgba(18,11,6,0.66) 0%, rgba(14,9,5,0.80) 45%, rgba(10,6,4,0.92) 100%),
+    url('../images/practice-bg.jpg') center 42%/cover no-repeat fixed;
+}
+@media (max-width: 900px) {
+  .practice-page { background-attachment: scroll; }
+}
+
+.practice-page .topbar { margin-bottom: 20px; }
+.practice-page .topbar-title,
+.practice-page .topbar-sub { text-shadow: 2px 2px 0 rgba(0,0,0,0.75); }
+
+.practice-main {
+  display: grid;
+  grid-template-columns: minmax(360px, 1.6fr) minmax(280px, 1fr);
+  gap: 16px;
+  height: calc(100vh - 200px);
+  min-height: 460px;
+}
+
+.practice-main .bf-panel { height: 100%; }
+
+.practice-main .bf-editor-wrap { min-height: 220px; }
+
+/* ---- inline "type it right in the terminal" input ---- */
+.term-input {
+  background: transparent;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 10ch;
+  width: 40%;
+  color: #b8f5c4;
+  font-family: "VT323", monospace;
+  font-size: 21px;
+  line-height: 1.4;
+  caret-color: #6fe08a;
+  vertical-align: baseline;
+}
+.bf-term .typed { color: #6fe08a; }
+
+@media (max-width: 900px) {
+  .practice-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(360px, 1fr) minmax(240px, 0.7fr);
+    height: auto;
+  }
+}

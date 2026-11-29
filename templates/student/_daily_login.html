@@ -1,0 +1,162 @@
+{# Daily Login: 7-day reward calendar (popup opens by itself when today's reward is unclaimed) #}
+{% set ICONS = {
+  'coins': '🪙',
+  'exp': url_for('static', filename='images/items/exp_potion.png'),
+  'hint': url_for('static', filename='images/items/hint_potion.png'),
+  'life': url_for('static', filename='images/items/life_potion.png')
+} %}
+<style>
+.dl-card{position:relative;overflow:hidden;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#f3e6cf;border:2px solid #8b5a2b;border-radius:12px;background:#4a2f1a;padding:18px 22px;box-shadow:inset 0 0 0 1px rgba(232,184,74,.25),0 4px 14px rgba(0,0,0,.35)}
+.dl-card > :not(.dl-art){position:relative;z-index:1}
+/* Sariling background ng Daily Login card (hiwalay sa Welcome back banner) */
+.dl-art{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(40,24,12,.78) 0%,rgba(40,24,12,.35) 60%,rgba(40,24,12,.15) 100%),
+             url('{{ url_for('static', filename='images/daily_login_bg.jpg') }}') center/cover no-repeat}
+.dl-card h4{color:#f3d9a4}
+.dl-card .btn-primary,.dl-modal .btn-primary{background:#8b5a2b;border-color:#e8b84a;color:#fff6e0}
+.dl-card .btn-primary:hover,.dl-modal .btn-primary:hover{background:#a56a33}
+.dl-modal .btn-primary:disabled{background:#5a3a20;border-color:#6b4423;color:#bfa883;opacity:.8}
+.dl-modal .btn-ghost{color:#f3d9a4;border-color:#8b5a2b}
+.dl-card .text-muted{color:#e2cfae}
+.dl-boosts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.dl-boost{padding:2px 10px;border:1px solid var(--gold,#e8b84a);border-radius:999px}
+.dl-overlay{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}
+.dl-overlay.open{display:flex}
+.dl-modal{width:min(760px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#4a2f1a,#2e1c0f);color:#f3e6cf;border:2px solid #8b5a2b;border-radius:14px;padding:20px;box-shadow:inset 0 0 0 1px rgba(232,184,74,.25),0 10px 30px rgba(0,0,0,.6)}
+.dl-modal h3{color:#f3d9a4}
+.dl-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.dl-head h3{margin:0}
+.dl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.dl-day{position:relative;border:1px solid #6b4423;border-radius:10px;padding:10px 6px;text-align:center;background:#3b2414;color:#f3e6cf}
+.dl-day.current{border-color:#e8b84a;background:#5a3a20;box-shadow:0 0 0 2px #e8b84a inset}
+.dl-day.claimed{opacity:.55}
+.dl-day.big{grid-column:span 2}
+.dl-day-n{font-size:12px;font-weight:700;letter-spacing:.05em;margin-bottom:6px}
+.dl-icons{display:flex;justify-content:center;align-items:center;gap:4px;min-height:40px;font-size:30px;line-height:1}
+.dl-icons img{width:40px;height:40px;object-fit:contain;image-rendering:auto}
+.dl-label{font-size:12px;margin-top:6px}
+.dl-tick{position:absolute;top:4px;right:6px;color:var(--success,#5ed17a);font-weight:700}
+.dl-actions{display:flex;justify-content:center;margin-top:16px;gap:10px}
+@media(max-width:560px){.dl-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+
+<div class="game-banner dl-card mb-24" id="dlCard">
+  <div class="dl-art" aria-hidden="true"></div>
+  <div>
+    <div class="card-icon-head"><span class="icon-badge">🎁</span><h4>Daily Login Reward</h4></div>
+    <div class="text-muted" id="dlCardText">
+      {% if daily_login.claimed_today %}Today's reward claimed. Come back tomorrow!{% else %}Day {{ daily_login.next_day }} reward is ready to claim!{% endif %}
+    </div>
+    <div class="dl-boosts" id="dlBoosts">
+      <span class="dl-boost" id="dlBoostCoin" data-left="{{ coin_boost_left }}" {% if not coin_boost_left %}hidden{% endif %}></span>
+      <span class="dl-boost" id="dlBoostExp" data-left="{{ exp_boost_left }}" {% if not exp_boost_left %}hidden{% endif %}></span>
+    </div>
+  </div>
+  <button type="button" class="btn btn-primary btn-sm" id="dlOpenBtn">{{ 'View Rewards' if daily_login.claimed_today else 'Claim Reward' }}</button>
+</div>
+
+<div class="dl-overlay" id="dlOverlay" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+  <div class="dl-modal">
+    <div class="dl-head">
+      <h3 id="dlTitle">🎁 Daily Login Rewards</h3>
+      <button type="button" class="btn btn-ghost btn-sm" id="dlCloseBtn">Close</button>
+    </div>
+    <div class="dl-grid" id="dlGrid">
+      {% for d in daily_login.days %}
+      <div class="dl-day{{ ' claimed' if d.claimed }}{{ ' current' if d.current }}{{ ' big' if d.day == 7 }}" data-day="{{ d.day }}">
+        {% if d.claimed %}<span class="dl-tick">✔</span>{% endif %}
+        <div class="dl-day-n">DAY {{ d.day }}</div>
+        <div class="dl-icons">
+          {% if d.coins %}<span>{{ ICONS.coins }}</span>{% endif %}
+          {% if d.xp %}<img src="{{ ICONS.exp }}" alt="EXP">{% endif %}
+          {% if d.hint %}<img src="{{ ICONS.hint }}" alt="Hint Potion">{% endif %}
+          {% if d.life %}<img src="{{ ICONS.life }}" alt="Life Potion">{% endif %}
+        </div>
+        <div class="dl-label">{{ d.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="dl-actions">
+      <button type="button" class="btn btn-primary" id="dlClaimBtn" {% if daily_login.claimed_today %}disabled{% endif %}>
+        {{ 'Claimed ✔' if daily_login.claimed_today else 'Claim Day ' ~ daily_login.next_day }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const overlay = document.getElementById('dlOverlay');
+  if (!overlay) return;
+  const claimBtn = document.getElementById('dlClaimBtn');
+  const openBtn = document.getElementById('dlOpenBtn');
+  const ICON = {{ ICONS | tojson }};
+  let claimedToday = {{ 'true' if daily_login.claimed_today else 'false' }};
+
+  const open = () => overlay.classList.add('open');
+  const close = () => overlay.classList.remove('open');
+  openBtn.addEventListener('click', open);
+  document.getElementById('dlCloseBtn').addEventListener('click', close);
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+
+  function toast(msg, isError) {
+    const stack = document.getElementById('toastStack'); if (!stack) return;
+    const t = document.createElement('div');
+    t.className = 'toast ' + (isError ? 'toast-error' : 'toast-success');
+    t.textContent = msg; stack.appendChild(t); setTimeout(() => t.remove(), 3600);
+  }
+
+  function renderDays(days) {
+    const grid = document.getElementById('dlGrid');
+    grid.innerHTML = '';
+    days.forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'dl-day' + (d.claimed ? ' claimed' : '') + (d.current ? ' current' : '') + (d.day === 7 ? ' big' : '');
+      let icons = '';
+      if (d.coins) icons += '<span>' + ICON.coins + '</span>';
+      if (d.xp) icons += '<img src="' + ICON.exp + '" alt="EXP">';
+      if (d.hint) icons += '<img src="' + ICON.hint + '" alt="Hint Potion">';
+      if (d.life) icons += '<img src="' + ICON.life + '" alt="Life Potion">';
+      el.innerHTML = (d.claimed ? '<span class="dl-tick">✔</span>' : '') +
+        '<div class="dl-day-n">DAY ' + d.day + '</div><div class="dl-icons">' + icons + '</div>' +
+        '<div class="dl-label"></div>';
+      el.querySelector('.dl-label').textContent = d.label;
+      grid.appendChild(el);
+    });
+  }
+
+  function live(sel, text) { document.querySelectorAll('[data-live="' + sel + '"]').forEach(n => n.textContent = text); }
+
+  claimBtn.addEventListener('click', async () => {
+    if (claimedToday) return;
+    claimBtn.disabled = true;
+    try {
+      const res = await fetch('/app/daily-login/claim', { method: 'POST' });
+      const data = await res.json();
+      if (!data.ok) { toast(data.error || "Couldn't claim.", true); claimBtn.disabled = claimedToday; return; }
+      claimedToday = true;
+      renderDays(data.days);
+      claimBtn.textContent = 'Claimed ✔';
+      document.getElementById('dlOpenBtn').textContent = 'View Rewards';
+      document.getElementById('dlCardText').textContent = "Today's reward claimed. Come back tomorrow!";
+      live('coins', '🪙 ' + data.coins);
+      live('xp-text', data.xp + ' / ' + data.xp_needed + ' XP');
+      document.querySelectorAll('[data-live="xp-fill"]').forEach(n => n.style.width = (data.xp_needed ? (data.xp / data.xp_needed * 100) : 0) + '%');
+      live('level-tag', 'Level ' + data.level);
+      toast('🎁 Day ' + data.reward.day + ' claimed: ' + data.reward.label, false);
+      (data.level_events || []).forEach(ev => toast('⭐ LEVEL UP! You\'re now Level ' + ev.level + ' — ' + ev.title, false));
+    } catch (e) { toast('Something went wrong.', true); claimBtn.disabled = false; }
+  });
+
+  // Boost countdowns (Double Coins / Double EXP from the shop)
+  const fmt = s => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0'); };
+  [['dlBoostCoin', '🪙 Double Coins '], ['dlBoostExp', '⚡ Double EXP ']].forEach(([id, label]) => {
+    const el = document.getElementById(id); if (!el) return;
+    let left = parseInt(el.dataset.left || '0', 10);
+    const tick = () => { if (left <= 0) { el.hidden = true; return; } el.hidden = false; el.textContent = label + fmt(left); left--; setTimeout(tick, 1000); };
+    tick();
+  });
+
+  if (!claimedToday) open();   // pop up by itself when there's a reward waiting
+})();
+</script>

@@ -1,0 +1,879 @@
+{% extends "base.html" %}
+{% block title %}{{ world.name }} — Python Quest{% endblock %}
+{% block head %}
+{% if world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dialogue.css') }}">
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if world.slug == 'variables-village' %}
+<div class="scene-page variables-village-page">
+{% elif world.slug == 'numeric-village' %}
+<div class="scene-page numeric-village-page">
+{% elif world.slug == 'string-village' %}
+<div class="scene-page string-village-page">
+{% elif world.slug == 'boolean-village' %}
+<div class="scene-page boolean-village-page">
+{% elif world.slug == 'function-scope-village' %}
+<div class="scene-page function-scope-village-page">
+{% elif world.slug == 'loops-sequence-village' %}
+<div class="scene-page loops-sequence-village-page">
+{% elif world.slug == 'dictionaries-sets-village' %}
+<div class="scene-page dictionaries-sets-village-page">
+{% elif world.slug == 'classes-object-village' %}
+<div class="scene-page classes-object-village-page">
+{% elif world.slug == 'oop-village' %}
+<div class="scene-page oop-village-page">
+{% endif %}
+<div class="topbar">
+  <div>
+    <div class="topbar-title">{{ world.name }}</div>
+    <div class="topbar-sub">{{ world.description }}</div>
+  </div>
+  <div class="flex" style="gap:10px;">
+    {% set intro_var = {'variables-village': 'vvIntro', 'numeric-village': 'nvIntro', 'string-village': 'svIntro', 'boolean-village': 'bvIntro', 'function-scope-village': 'fvIntro', 'loops-sequence-village': 'lvIntro', 'dictionaries-sets-village': 'dvIntro', 'classes-object-village': 'cvIntro', 'oop-village': 'ovIntro'}.get(world.slug) %}
+    {% if intro_var %}
+    <button type="button" class="btn btn-ghost vn-launch-btn" onclick="window.{{ intro_var }} && window.{{ intro_var }}.play(true)">📜 Replay Dialogue</button>
+    {% endif %}
+    <a href="{{ url_for('student.world_map') }}" class="btn btn-ghost">← World Map</a>
+  </div>
+</div>
+
+{% if world.mission_mode %}
+  {% set all_done = missions and missions|selectattr("mission_complete")|list|length == missions|length %}
+  {% set cleared_n = missions|selectattr("mission_complete")|list|length %}
+  {% set hp_pct = (100 - (cleared_n * 100 // missions|length)) if missions else 100 %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mission-quest.css') }}">
+  <div class="boss-hp ">
+    {% if boss_image %}<img src="{{ url_for('static', filename='images/characters/' ~ boss_image) }}" alt="">{% endif %}
+    <div class="boss-hp-main">
+      <div class="boss-hp-name"><span>👹 {{ world.boss_name }}</span><small>HP {{ hp_pct }}%</small></div>
+      <div class="boss-hp-track"><div class="boss-hp-fill" style="width:{{ hp_pct }}%;"></div></div>
+      <div class="boss-hp-quote">
+        {% if hp_pct == 0 %}It is wounded and cornered. Time for the final fight!
+        {% elif cleared_n == 0 %}Every mission you clear chips away at its health. Start your quest!
+        {% else %}{{ cleared_n }} of {{ missions|length }} missions cleared. It is getting weaker!{% endif %}
+      </div>
+    </div>
+  </div>
+  <h3>🗺 Missions</h3>
+  <p class="text-muted mb-16">Read each mission, then pass its quiz (or solve its code exercise) to unlock the next one. You can retake any quiz or exercise; each quiz retake shows different questions. {{ missions|selectattr("mission_complete")|list|length }}/{{ missions|length }} complete.</p>
+
+  <div class="grid mb-24" style="gap:16px;">
+    {% for m in missions %}
+    <div class="card" style="{% if not m.unlocked %}opacity:0.55;{% endif %}">
+      <div class="flex-between mb-8">
+        <h4 style="margin:0;">Mission {{ m.number }}: {{ m.lesson.title.split(': ', 1)[-1] }}</h4>
+        {% if m.mission_complete %}
+          <span class="pill pill-easy">✓ Complete</span>
+        {% elif not m.unlocked %}
+          <span class="pill pill-locked">🔒 Locked</span>
+        {% elif m.lesson_done %}
+          <span class="pill pill-medium">{{ 'Exercise pending' if m.exercise else 'Quiz pending' }}</span>
+        {% else %}
+          <span class="pill pill-easy">Unlocked</span>
+        {% endif %}
+      </div>
+      <div class="flex" style="gap:10px; margin-top:12px;">
+        {% if m.unlocked %}
+          <a href="{{ url_for('student.lesson_view', lesson_id=m.lesson.id) }}" class="btn {% if m.lesson_done %}btn-ghost{% else %}btn-primary{% endif %} btn-sm">
+            {{ '✓ Re-read' if m.lesson_done else '📖 Read Mission' }}
+          </a>
+          {% if m.exercise %}
+            <a href="{{ url_for('student.challenge_view', challenge_id=m.exercise.id) }}"
+               class="btn btn-sm {% if not m.lesson_done %}btn-ghost{% elif m.exercise_passed %}btn-ghost{% else %}btn-primary{% endif %}"
+               {% if not m.lesson_done %}onclick="return false;" style="pointer-events:none; opacity:0.5;"{% endif %}>
+              {{ '🔄 Retake Exercise' if m.exercise_passed else '💻 Code Exercise' }}
+            </a>
+          {% elif m.quiz %}
+            <a href="{{ url_for('student.quiz_take', quiz_id=m.quiz.id) }}"
+               class="btn btn-sm {% if not m.lesson_done %}btn-ghost{% elif m.attempt %}btn-ghost{% else %}btn-primary{% endif %}"
+               {% if not m.lesson_done %}onclick="return false;" style="pointer-events:none; opacity:0.5;"{% endif %}>
+              {{ '🔄 Retake Quiz' if m.attempt else '📝 Take Quiz' }}
+            </a>
+          {% endif %}
+        {% else %}
+          <span class="text-muted" style="font-size:13px;">Finish Mission {{ m.number - 1 }} to unlock.</span>
+        {% endif %}
+      </div>
+      {% if m.attempt %}
+        <p class="text-muted" style="font-size:13px; margin-top:10px;">Best quiz score: {{ m.attempt.score_percent }}%{% if not m.quiz_passed %} (needs 70% to pass){% endif %}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card" style="border-color: var(--accent-3); {% if not all_done %}opacity:0.6;{% endif %}">
+    <h3>👹 {{ world.boss_name }}</h3>
+    {% if all_done %}
+      {% if world.slug == 'variables-village' %}
+        <p>All missions complete! The serpent is waiting in its lair. Print the Report Card to bring order back to the village.</p>
+        <a href="{{ url_for('student.boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'numeric-village' %}
+        <p>All missions complete! Glacius is waiting in its frozen lair. Build the Bill Splitter to thaw the village's numbers and melt the Equation Serpent.</p>
+        <a href="{{ url_for('student.numeric_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'string-village' %}
+        <p>All missions complete! The String Splicer is waiting in its lair. Build the Employee Profile Generator to bring order back to the village's words.</p>
+        <a href="{{ url_for('student.string_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'boolean-village' %}
+        <p>All missions complete! Paradox is coiled around the Logic Gateway. Finish the gate's access-control script to silence it for good.</p>
+        <a href="{{ url_for('student.boolean_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'function-scope-village' %}
+        <p>All missions complete! Namespace is coiled beyond the Logic Gateway, shedding runaway dice. Build the Caesar cipher to seal every scope shut against it for good.</p>
+        <a href="{{ url_for('student.function_scope_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'loops-sequence-village' %}
+        <p>All missions complete! Iterax is coiled around the great cogwheel spire, its three heads repeating the same order forever. Build the Pin Extractor to break its loop for good.</p>
+        <a href="{{ url_for('student.loops_sequence_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'dictionaries-sets-village' %}
+        <p>All missions complete! Aethryn is coiled above the Archive Spire, swallowing every key and multiplying every crystal. Rebuild the Sky Archive, 23 steps of dictionaries and sets, to unravel it for good.</p>
+        <a href="{{ url_for('student.dictionaries_sets_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'classes-object-village' %}
+        <p>All missions complete! Initra has jammed the inventory of the Tiyangge sa Ulap, the Cloud Market of Cyber Vill, and every stall has gone dark. Rebuild the market in 29 hands-on steps of classes and objects to unwind it for good.</p>
+        <a href="{{ url_for('student.classes_object_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+      {% elif world.slug == 'oop-village' %}
+        <p>All missions complete! Polymorra is coiled around the Arcane Nexus, its scales etched with half-erased class diagrams. Rebuild the Nexus in 32 hands-on steps covering encapsulation, inheritance, polymorphism, abstraction and composition to unwind it for good.</p>
+        <a href="{{ url_for('student.oop_boss_fight') }}" class="btn btn-primary mt-8">⚔ Enter the Boss Fight</a>
+        <p class="text-muted mt-8" style="font-size:13px;">After Polymorra falls, a violet rift opens on the World Map: the Void Gate and the Final Battle.</p>
+      {% else %}
+        <p>All missions complete! The final boss fight is being prepared — check back soon.</p>
+      {% endif %}
+    {% else %}
+      <p class="text-muted">🔒 Locked — finish all {{ missions|length }} missions to unlock the boss fight.</p>
+    {% endif %}
+  </div>
+
+{% else %}
+<h3>📖 Lessons</h3>
+<div class="grid grid-3 mb-24">
+  {% for lesson in world.lessons %}
+    {% if lesson.is_published %}
+    <a href="{{ url_for('student.lesson_view', lesson_id=lesson.id) }}" class="card" style="text-decoration:none;">
+      <div class="flex-between mb-8">
+        <h4 style="margin:0;">{{ lesson.title }}</h4>
+        {% if lesson.id in completed_ids %}<span class="pill pill-easy">✓</span>{% endif %}
+      </div>
+      <p class="text-muted" style="font-size:13px;">+{{ lesson.xp_reward }} XP</p>
+    </a>
+    {% endif %}
+  {% else %}
+    <p class="text-muted">No lessons yet in this world.</p>
+  {% endfor %}
+</div>
+
+<h3>📝 Quizzes</h3>
+<div class="grid grid-3 mb-24">
+  {% for quiz in world.quizzes %}
+    {% if quiz.is_published %}
+    <a href="{{ url_for('student.quiz_take', quiz_id=quiz.id) }}" class="card" style="text-decoration:none;">
+      <h4>{{ quiz.title }}</h4>
+      <span class="pill pill-{{ quiz.difficulty }}">{{ quiz.difficulty.title() }}</span>
+      <p class="text-muted" style="font-size:13px; margin-top:8px;">{{ quiz.questions|length }} questions</p>
+    </a>
+    {% endif %}
+  {% else %}
+    <p class="text-muted">No quizzes yet in this world.</p>
+  {% endfor %}
+</div>
+
+<h3>⚔ Coding Challenges</h3>
+<div class="grid grid-3 mb-24">
+  {% for c in world.challenges %}
+    {% if c.is_published %}
+    <a href="{{ url_for('student.challenge_view', challenge_id=c.id) }}" class="card" style="text-decoration:none;">
+      <div class="flex-between mb-8">
+        <h4 style="margin:0;">{{ c.title }}</h4>
+        {% if c.is_boss_challenge %}<span class="pill pill-boss">👹 BOSS</span>{% else %}<span class="pill pill-{{ c.difficulty }}">{{ c.difficulty.title() }}</span>{% endif %}
+      </div>
+      <p class="text-muted" style="font-size:13px;">+{{ c.xp_reward }} XP · +{{ c.coin_reward }} coins</p>
+    </a>
+    {% endif %}
+  {% else %}
+    <p class="text-muted">No coding challenges yet in this world.</p>
+  {% endfor %}
+</div>
+
+{% if world.boss_name %}
+<div class="card" style="border-color: var(--accent-3);">
+  <h3>👹 {{ world.boss_name }}</h3>
+  <p>{{ world.boss_description }}</p>
+  <p class="text-muted">Reward: +{{ world.boss_xp_reward }} XP · +{{ world.boss_coin_reward }} coins</p>
+</div>
+{% endif %}
+{% endif %}
+{% if world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+</div>{# /.scene-page #}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+<script src="{{ url_for('static', filename='js/dialogue.js') }}"></script>
+{% endif %}
+{% if world.slug == 'variables-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: the village is falling into chaos, Russel steps in ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const vvIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      elder: {
+        name: "Village Elder",
+        portrait: "{{ url_for('static', filename='images/characters/village_elder.png') }}",
+        side: "left"
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/datatype_serpent.png') }}",
+        side: "left",
+        big: true
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Huh? Why is everyone running around like the village is on fire?" },
+      { speaker: "player", line: "Wait — that's not smoke. That's... glitching?" },
+      { speaker: "mike",   line: heroName + ". Good, you made it. Welcome to the Variable and Datatype Village." },
+      { speaker: "mike",   line: "This used to be the calmest place in the realm. Every value here knew exactly what it was — a number, a word, a truth." },
+      { speaker: "mike",   line: "Then the corruption hit. Now nothing holds its shape. Strings forget they're strings. Numbers turn to nonsense mid-sentence." },
+      { speaker: "mike",   line: "The villagers are panicking because their own words are betraying them. Imagine not trusting your own name." },
+      { speaker: "elder",  line: "P-please, traveler... you have to help us." },
+      { speaker: "elder",  line: "My bowl was full of coins this morning. By noon it called itself a boolean. I don't even know what I own anymore." },
+      { speaker: "elder",  line: "Some of the others can't even tell True from a typo. Please — bring order back before we lose ourselves completely." },
+      { speaker: "mike",   line: "This village won't heal on its own, " + heroName + ". Something is feeding on all this confusion — and it's close." },
+      { speaker: "boss",   line: "*A massive, code-scarred serpent uncoils from the shadows, scales flickering with broken symbols.*" },
+      { speaker: "boss",   line: "SssssyntaxError... a new variable to corrupt..." },
+      { speaker: "player", line: "...Okay. That thing is way bigger up close." },
+      { speaker: "russel", line: "Hold it right there." },
+      { speaker: "russel", line: "Name's Russel. Veteran of more broken villages than I care to count — and that thing has dropped better fighters than you, right where you're standing." },
+      { speaker: "russel", line: "You're not ready. Not yet. Rushing in now just adds your name to the list of things it's corrupted." },
+      { speaker: "russel", line: "Train first. Learn how variables are named, how data types actually work — every mission you clear makes you sharper, and makes that thing weaker." },
+      { speaker: "russel", line: "Clear them all, and I'll walk you to its lair myself. Until then, stick close — I'll guide you every step of the way." },
+      { speaker: "player", line: "...Alright. Teach me." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below — get moving." }
+    ],
+    storageKey: "pq_vv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='vv') }}"
+  });
+  window.vvIntro = vvIntro;
+  vvIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'numeric-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: the village's sums are freezing solid, Glacius shows up ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const nvIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      numera: {
+        name: "Numera the Reckoner",
+        portrait: "{{ url_for('static', filename='images/characters/numeric_civilian.png') }}",
+        side: "left"
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/numeric_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      glacius: {
+        name: "Glacius, the Equation Serpent",
+        portrait: "{{ url_for('static', filename='images/characters/numeric_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "Whoa — is the ground made of numbers? Everything here is glowing with equations." },
+      { speaker: "mike",   line: heroName + ". Welcome to the Numeric and Math Operation Village — the counting heart of this realm." },
+      { speaker: "mike",   line: "Every villager here trades in exact numbers. Coins counted to the last digit, harvests weighed to the last decimal. Precision is everything." },
+      { speaker: "mike",   line: "Lately, though, nothing adds up. Literally. Sums come out wrong, prices miscalculate themselves, and no one can explain why." },
+      { speaker: "numera", line: "T-traveler! Thank the stars." },
+      { speaker: "numera", line: "I've kept these village ledgers for thirty years. This morning I added 56 coins and 12 more — and the total froze solid, stuck on some number that isn't even right." },
+      { speaker: "numera", line: "My neighbor tried to add one more sack of grain to his count and his whole tally turned to ice mid-sentence. Nobody knows what they own anymore." },
+      { speaker: "mike",   line: "Something is draining the certainty out of every calculation here, " + heroName + ". And I think it just noticed us." },
+      { speaker: "boss",   line: "*Frost creeps across the square as a colossal serpent of ice uncoils, equations and constants glowing beneath its frozen scales.*" },
+      { speaker: "boss",   line: "...miscalculation detected... rewriting the sum... nothing here will ever add up again..." },
+      { speaker: "player", line: "...It's talking in broken math. Great." },
+      { speaker: "russel", line: "Easy. Don't get any closer." },
+      { speaker: "russel", line: "That's Glacius — an old horror that feeds on bad arithmetic. Every wrong sum, every miscounted total, makes it stronger and its frost spreads further." },
+      { speaker: "glacius", line: "Sssso... another mind that thinks it can count..." },
+      { speaker: "russel", line: "Don't let it rattle you. Integers, floats, every operator you throw at it — that's the only language that actually hurts it." },
+      { speaker: "russel", line: "But right now you'd freeze the moment you stepped up. You don't even know how Python handles a number yet." },
+      { speaker: "russel", line: "Train first. Learn how integers and floats behave, how the arithmetic operators work, and how augmented assignment keeps your code lean. Every mission you clear thaws this village out a little more — and chips away at Glacius." },
+      { speaker: "russel", line: "Clear them both, and I'll walk you straight to its lair myself. Until then, I've got your back." },
+      { speaker: "player", line: "...Alright. Teach me the numbers." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below — get moving before the frost spreads any further." }
+    ],
+    storageKey: "pq_nv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='nv') }}"
+  });
+  window.nvIntro = nvIntro;
+  nvIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'string-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: the village's words are being cut apart, the String Splicer shows up ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const svIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      child: {
+        name: "String Child",
+        portrait: "{{ url_for('static', filename='images/characters/string_civilian.png') }}",
+        side: "left"  // default width, same as the other villages' citizens
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/string_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      splicer: {
+        name: "The String Splicer",
+        portrait: "{{ url_for('static', filename='images/characters/string_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Whoa. Is everything in this village made out of thread?" },
+      { speaker: "mike",   line: heroName + ". Right on time. Welcome to String Village — Variable and Datatype Village's next-door neighbor." },
+      { speaker: "mike",   line: "You already know how to name a value and what type it is. Here, you learn to handle text — every word, every sentence, every quotation mark." },
+      { speaker: "mike",   line: "The villagers are weavers. They spin words the way other folk spin wool. Signs, songs, even their names — all of it is built from strings." },
+      { speaker: "mike",   line: "But the corruption found its way here too. Words are being cut in half, stitched onto the wrong ends, read backwards. The village is forgetting how to speak." },
+      { speaker: "child",  line: "H-hello? Are you the protector everyone's been whispering about?" },
+      { speaker: "child",  line: "I was spinning a perfectly good string this morning. It said 'Hello'. Then something snipped it — now it only says 'Hel'. I can't find the rest anywhere!" },
+      { speaker: "child",  line: "Even my cap says None. It used to say my name. Please... help us before every last word in this village comes apart." },
+      { speaker: "mike",   line: "Something is feeding on all this confusion, " + heroName + ". Listen closely — you can hear it coming." },
+      { speaker: "boss",   line: "*Cables slither across the floor. A colossal, machine-plated centipede uncoils from the tangled wires, its many eyes glowing cyan.*" },
+      { speaker: "boss",   line: "CORRUPTION_PROTOCOL: ACTIVE... STRING_VILLAGE... THREAT_LEVEL: HIGH." },
+      { speaker: "boss",   line: "Scanning for strings... found. Slicing... stitching... rewriting." },
+      { speaker: "player", line: "...Okay. That is NOT a normal bug." },
+      { speaker: "russel", line: "Hold it right there, kid." },
+      { speaker: "russel", line: "Name's Russel. I've fought machines like that in more broken villages than I can count. That one's the String Splicer — it cuts words apart and sews them back together wrong." },
+      { speaker: "splicer", line: "Sssplice... concatenate... rewrite. Nothing in this village stays whole." },
+      { speaker: "russel", line: "Don't listen to it. Strings are immutable — those cables can't change a word that's already written. All they can do is swap in corrupted copies." },
+      { speaker: "russel", line: "But right now you've got no way to fight back. Charge in blind, and you'll just end up as one more thing it's spliced together." },
+      { speaker: "russel", line: "Train first. Learn what strings really are, how to join them, how to slice them, and the string methods that keep them in line. Every mission you clear makes you sharper — and makes that thing weaker." },
+      { speaker: "russel", line: "Finish them all, and I'll walk you to its lair myself. Until then, stay close. I've got your back." },
+      { speaker: "player", line: "...Understood. Teach me how to handle strings." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below — get moving." }
+    ],
+    storageKey: "pq_sv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='sv') }}"
+  });
+  window.svIntro = svIntro;
+  svIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'boolean-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: the village's logic gates are stuck between True and False, Paradox surfaces ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const bvIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      keeper: {
+        name: "Kade, the Signal Keeper",
+        portrait: "{{ url_for('static', filename='images/characters/boolean_civilian.png') }}",
+        side: "left",
+        width: "clamp(120px, 15vw, 190px)"  // tall, narrow art — keep his head on screen
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/boolean_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      paradox: {
+        name: "Paradox, the Logic Serpent",
+        portrait: "{{ url_for('static', filename='images/characters/boolean_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Is the whole village built on top of a volcano?" },
+      { speaker: "mike",   line: heroName + ". Welcome to Boolean and Conditional Village — everyone here calls it Logic Isle." },
+      { speaker: "mike",   line: "Every gate, every lamp, every door in this village runs on one simple question: is this True, or is this False? The villagers call those decisions their gates." },
+      { speaker: "mike",   line: "Comparisons, if statements, elif, else, and, or, not — that's the machinery that keeps Logic Isle standing. Without it, nothing here can tell True from False." },
+      { speaker: "mike",   line: "And lately, that machinery is failing. Gates that should stay shut are swinging open. Gates that should open are welded shut. Nobody can trust a single verdict anymore." },
+      { speaker: "keeper", line: "P-protector! Thank the flames you're here." },
+      { speaker: "keeper", line: "My son was born just this morning. The Logic Gateway is supposed to check his age and stamp him in — one simple comparison, visitor_age against the threshold." },
+      { speaker: "keeper", line: "Instead it keeps flickering. True. False. True. False. It won't commit to an answer. I can't even get my own child registered in his own village." },
+      { speaker: "keeper", line: "Something out past the Gateway is twisting every condition it touches. Please — silence it before Logic Isle forgets what True even means." },
+      { speaker: "mike",   line: "Listen, " + heroName + ". You can hear it coiling through the circuits now." },
+      { speaker: "boss",   line: "*A massive serpent uncoils from the volcano's lava channels, its scales branded with flickering AND / OR / NOT gates that never stop rewriting themselves.*" },
+      { speaker: "boss",   line: "TRUE IS FALSE. FALSE IS TRUE. EVERY GATE YOU TRUST WILL BETRAY YOU." },
+      { speaker: "boss",   line: "Come closer, little protector. Let me show you how easily a single broken condition unravels an entire village." },
+      { speaker: "player", line: "...Okay. That thing is talking in contradictions on purpose." },
+      { speaker: "russel", line: "Hold it right there." },
+      { speaker: "russel", line: "Name's Russel. That's Paradox — an old horror that feeds on faulty logic. Every sloppy if statement, every condition you don't fully think through, makes it stronger." },
+      { speaker: "paradox", line: "IF TRUE THEN FALSE. IF FALSE THEN TRUE. NOTHING YOU WRITE WILL HOLD." },
+      { speaker: "russel", line: "Don't listen to it. A clean condition doesn't lie — Paradox only survives on the ones you leave half-finished." },
+      { speaker: "russel", line: "But right now you can't even read a comparison operator. Walk up to that gate now, and it'll rewrite you before you finish a single if statement." },
+      { speaker: "russel", line: "Train first. Learn how comparisons work, how if, elif and else branch your code, what counts as truthy or falsy, and how and, or and not combine conditions. Every mission you clear locks one more gate shut against it." },
+      { speaker: "russel", line: "Clear them both, and I'll walk you to its lair myself. Until then, stick close — I've got your back." },
+      { speaker: "player", line: "...Understood. Teach me how to read a condition properly." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below — get moving before that thing flips another gate." }
+    ],
+    storageKey: "pq_bv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='bv') }}"
+  });
+  window.bvIntro = bvIntro;
+  bvIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'function-scope-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: functions stop returning values, scope starts leaking, Namespace surfaces ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const fvIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      keeper: {
+        name: "Old Pell, the Namespace Keeper",
+        portrait: "{{ url_for('static', filename='images/characters/function_scope_civilian.png') }}",
+        side: "left",
+        width: "clamp(120px, 15vw, 190px)"  // tall, narrow art — keep his head on screen
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/function_scope_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      namespace: {
+        name: "Namespace, the Scope Serpent",
+        portrait: "{{ url_for('static', filename='images/characters/function_scope_boss.png') }}",
+        side: "left",
+        big: true
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Why does this whole village smell like old parchment and turned pages?" },
+      { speaker: "mike",   line: heroName + ". Welcome to Function and Scope Village — built by people who believed you should only ever have to write something once." },
+      { speaker: "mike",   line: "Every scroll, every stall, every well here runs on the same idea: define it once as a function, then call it as many times as you need. No more repeating yourself." },
+      { speaker: "mike",   line: "The Logic Gateway behind that great dome tracks every def, every parameter, every return. And the wells and stalls scattered across the isle keep track of what belongs where — local secrets stay local, global truths stay global." },
+      { speaker: "mike",   line: "Lately, none of that is holding. Functions run and hand back nothing but None. Names meant to stay local are leaking into the Global Well. Names that should be shared everywhere are getting shadowed and forgotten." },
+      { speaker: "keeper", line: "P-protector... thank goodness." },
+      { speaker: "keeper", line: "I asked the old scroll-function at the Namespace stall for my grandchild's name this morning. It used to answer instantly. Now it just hands me None, over and over." },
+      { speaker: "keeper", line: "And whatever I whisper to her here, at the Global Well, my neighbors two stalls down somehow hear it too — like there's no wall left between what's mine and what's everyone's." },
+      { speaker: "keeper", line: "Please... teach whatever is out there what belongs to a function, and what belongs to all of us." },
+      { speaker: "mike",   line: "Something is feeding on all these broken returns and bleeding scopes, " + heroName + ". It's close." },
+      { speaker: "boss",   line: "*A four-armed serpent-idol rises from behind the Logic Gateway, carved from tangled call stacks, shedding a rain of dice that never stop rolling.*" },
+      { speaker: "boss",   line: "def return... def return... nothing. NOTHING. Every call you make to me returns None." },
+      { speaker: "player", line: "...Okay, that thing just implied it has stage fright about returning values." },
+      { speaker: "russel", line: "Hold it right there." },
+      { speaker: "russel", line: "Name's Russel. That's Namespace — an old horror that thrives wherever a function forgets to return something, or a variable forgets which scope it belongs to." },
+      { speaker: "namespace", line: "SCOPE. UNDEFINED. RETURN... NONE." },
+      { speaker: "russel", line: "Don't let it rattle you. A function that ends with return isn't broken, and a variable scoped exactly where it belongs can't leak anywhere. Namespace only grows strong on the sloppy ones." },
+      { speaker: "russel", line: "Right now, though, you don't even know what a parameter is. Walk up to that gate now, and it'll swallow you as just another forgotten local variable." },
+      { speaker: "russel", line: "Train first. Learn how to define a function with def, what parameters and arguments actually are, how return sends a value back, and how local and global scope decide where a name is allowed to live. Every mission you clear locks one more scope shut against it." },
+      { speaker: "russel", line: "Clear them both, and I'll walk you to its lair myself. Until then, stay close — I've got your back." },
+      { speaker: "player", line: "...Understood. Teach me how a function is really supposed to work." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below — get moving before that thing forgets its own name too." }
+    ],
+    storageKey: "pq_fv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='fv') }}"
+  });
+  window.fvIntro = fvIntro;
+  fvIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'loops-sequence-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: loops never stop, sequences fall out of order, Iterax surfaces ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const lvIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      witch: {
+        name: "Old Mabel, the Patchwork Witch",
+        portrait: "{{ url_for('static', filename='images/characters/loops_sequence_civilian.png') }}",
+        side: "left",
+        width: "clamp(190px, 23vw, 310px)"  // sized up so she reads as big as the other citizens
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/loops_sequence_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"  // wide hydra art — needs more width than a standard boss to read big
+      },
+      iterax: {
+        name: "Iterax, the Infinite Hydra",
+        portrait: "{{ url_for('static', filename='images/characters/loops_sequence_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"  // wide hydra art — needs more width than a standard boss to read big
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Why is the whole night market on fire, and why does every street sign say the same thing twice?" },
+      { speaker: "mike",   line: heroName + ". Welcome to Loops and Sequence Village — the busiest island in the realm, built on the idea that anything worth doing is worth doing again and again, in the right order." },
+      { speaker: "mike",   line: "Iteration District bakes, sells and stacks. Sequence Street keeps every stall, every ticket and every customer in a neat line. Everything here runs on lists, tuples, loops and ranges." },
+      { speaker: "mike",   line: "Lately, none of that is holding. Loops that should end are running forever. Lines that should stay in order are breaking apart. Whole streets are being read from the wrong index." },
+      { speaker: "witch",  line: "P-protector... bless the old gears. You came." },
+      { speaker: "witch",  line: "I've swept these streets since before the first for-loop was ever written. Now the same baker hands me the same bread, over and over, and it never runs out — and never stops." },
+      { speaker: "witch",  line: "And the queue at Sequence Street! Number three keeps skipping to the front, and nobody remembers who was supposed to be number zero." },
+      { speaker: "witch",  line: "Please... teach whatever is out there how to count, how to stop, and how to keep things in line." },
+      { speaker: "mike",   line: "Something is feeding on every loop that never ends and every sequence that falls out of order, " + heroName + ". It's close." },
+      { speaker: "boss",   line: "*Three purple heads rise over the rooftops, coiled into an endless loop, its scales carved with half-written for-loops and runaway while-conditions.*" },
+      { speaker: "boss",   line: "for... for... for... again. AGAIN. Never stop. Never end. Never break." },
+      { speaker: "player", line: "...Okay, that thing just admitted it doesn't know what 'break' is." },
+      { speaker: "russel", line: "Hold it right there." },
+      { speaker: "russel", line: "Name's Russel. That's Iterax — an old horror that thrives wherever a loop forgets its condition, or an index falls off the end of a list." },
+      { speaker: "iterax", line: "INDEX. OUT OF RANGE. LOOP... FOREVER." },
+      { speaker: "russel", line: "Don't let it rattle you. A loop with a clear end can't run forever, and an index inside its range can't fall off the edge. Iterax only grows strong on the sloppy ones." },
+      { speaker: "russel", line: "Right now, though, you can't even count past the second element. Walk up to that spire now, and it'll loop you around until you're just another forgotten iteration." },
+      { speaker: "russel", line: "Train first. Learn lists and tuples and how to index them, then for and while loops, range(), enumerate() and zip(), list comprehensions, and lambda functions. Every mission you clear cuts one coil off it." },
+      { speaker: "russel", line: "Clear them all, and I'll walk you to its lair myself. Until then, stay close — I've got your back." },
+      { speaker: "player", line: "...Understood. Teach me how to loop the right way." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below — get moving before that thing forgets how to stop." }
+    ],
+    storageKey: "pq_lv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='lv') }}"
+  });
+  window.lvIntro = lvIntro;
+  lvIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'dictionaries-sets-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: keys drift off their values, duplicates multiply, Aethryn descends ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const dvIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      elder: {
+        name: "Elder Aether, the Cloud Keeper",
+        portrait: "{{ url_for('static', filename='images/characters/dictionaries_sets_civilian.png') }}",
+        side: "left"  // default width: the art is padded to the hero's proportions, so he stands exactly as tall as the main character
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/dictionaries_sets_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"  // wide serpent art — needs more width than a standard boss to read big
+      },
+      aethryn: {
+        name: "Aethryn, the Keyed Serpent",
+        portrait: "{{ url_for('static', filename='images/characters/dictionaries_sets_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Are we standing on a cloud? And why is it so cold up here?" },
+      { speaker: "mike",   line: heroName + ". Welcome to Dictionaries and Sets Village — the sky-island where everything has a name, and nothing is allowed to appear twice." },
+      { speaker: "mike",   line: "The Archive Spire files every treasure under a unique key, so any villager can find it in a heartbeat. The Wind Gardens grow only one of each crystal, no matter how many seeds fall." },
+      { speaker: "mike",   line: "That is how this village has always worked: every key leads to exactly one value, and every element belongs to its set only once." },
+      { speaker: "mike",   line: "But the winds changed. Keys are drifting away from their values. Crystals are multiplying until the gardens choke. The whole island is losing its order." },
+      { speaker: "elder",  line: "Oh, thank the clouds. A protector, at last." },
+      { speaker: "elder",  line: "I am Aether, keeper of the Archive Spire. For a hundred winters I have looked up every treasure by its key. Now I ask for the sword of the north tower and the archive answers with a stranger's boots." },
+      { speaker: "elder",  line: "And the crystal gardens! Yesterday there were forty of them, all different. This morning there are four hundred, all the same." },
+      { speaker: "elder",  line: "Please... teach whatever is out there how to name things, how to look them up, and how to keep each one only once." },
+      { speaker: "mike",   line: "Something is feeding on every missing key and every repeated value, " + heroName + ". And it is very close." },
+      { speaker: "boss",   line: "*A frost-scaled serpent uncoils above the clouds, its body bent into an endless figure-eight, its scales etched with half-written dictionaries and broken set operations.*" },
+      { speaker: "boss",   line: "key... key... where is the key? No key. No value. No order. Only more of the same." },
+      { speaker: "player", line: "...It just lost its own keys. That is almost relatable." },
+      { speaker: "russel", line: "Hold it right there." },
+      { speaker: "russel", line: "Name's Russel. That's Aethryn — an old horror that grows wherever a lookup has no key to find, or a collection forgets that duplicates do not belong." },
+      { speaker: "aethryn", line: "KEYERROR. KEYERROR. EVERYTHING... DUPLICATED." },
+      { speaker: "russel", line: "Don't let it rattle you. A key with a safe default can't crash a lookup, and a set keeps itself clean without any help. Aethryn only feeds on the careless ones." },
+      { speaker: "russel", line: "Right now, though, you can't even tell a dictionary from an empty set. Fly up there like this, and it will scatter you across the sky, one key at a time." },
+      { speaker: "russel", line: "Train first. Learn how dictionaries store key-value pairs and how to read and update them, then how to loop over keys, values and items, and finally how sets keep unique elements and combine through union, intersection and difference. Every mission you clear loosens one coil of it." },
+      { speaker: "russel", line: "Clear them all, and I'll fly you to its lair myself. Until then, stay close — I've got your back." },
+      { speaker: "player", line: "...Understood. Teach me how to keep everything in its place." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below — move fast, before the winds forget what a key is." }
+    ],
+    storageKey: "pq_dv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='dv') }}"
+  });
+  window.dvIntro = dvIntro;
+  dvIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'classes-object-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: drones with no blueprint, a cobra around the data cube ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const cvIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      elder: {
+        name: "Old Tinker, the Scrapyard Keeper",
+        portrait: "{{ url_for('static', filename='images/characters/classes_object_civilian.png') }}",
+        side: "left"  // default width: the art is padded to the hero's proportions, so he stands exactly as tall as the main character
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/classes_object_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"  // wide cobra art, needs more width than a standard boss to read big
+      },
+      initra: {
+        name: "Initra, the Blueprint Cobra",
+        portrait: "{{ url_for('static', filename='images/characters/classes_object_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Rusty pipes, neon signs, drones everywhere. Are we still on the same planet?" },
+      { speaker: "mike",   line: heroName + ". Welcome to Classes and Object Village, the scrapyard sky-island where every machine is built from one blueprint." },
+      { speaker: "mike",   line: "The Drone Hangar turns out couriers, the Neon Market runs on shop objects, and every one of them started as a class: a blueprint written once, then used again and again." },
+      { speaker: "mike",   line: "That is how this village has always worked: a class defines the data and the actions, and each object keeps its own copy of the data." },
+      { speaker: "mike",   line: "But the blueprints are breaking. Drones come out with no name and no battery. Machines forget which one they are. The whole village is losing its shape." },
+      { speaker: "elder",  line: "Oh, a visitor with a working terminal. Careful where you step, friend. My cracked phone is the only thing still tracking the hangar." },
+      { speaker: "elder",  line: "I am Tinker. I patch what the village throws away. Every robe I wear is stitched from old attribute lists, name, level, mana, and half of them no longer match." },
+      { speaker: "elder",  line: "Yesterday a drone came out of the hangar and asked ME what its name was. A machine that doesn't know its own attributes, can you imagine?" },
+      { speaker: "elder",  line: "Please... teach whatever is out there how to build a proper blueprint, how to make objects from it, and how to ask an object about itself." },
+      { speaker: "mike",   line: "Something is feeding on every class with no initializer and every method that forgot its self, " + heroName + ". And it is very close." },
+      { speaker: "boss",   line: "*Above the rooftops, a chrome cobra uncoils around a stolen data cube. Logic gates and half-finished flowcharts glow along its scales.*" },
+      { speaker: "boss",   line: "No __init__... no self... no attributes. Only more empty objects." },
+      { speaker: "player", line: "...It's wrapped around a data cube. And it looks hungry." },
+      { speaker: "russel", line: "Hold it right there." },
+      { speaker: "russel", line: "Name's Russel. That's Initra, an old horror that grows wherever a blueprint is sloppy, or a method forgets whose data it is touching." },
+      { speaker: "initra", line: "TYPEERROR. TYPEERROR. EVERY OBJECT... EMPTY." },
+      { speaker: "russel", line: "Don't let it rattle you. A class with a proper __init__ and methods that use self can't be fed on. Initra only feeds on the careless ones." },
+      { speaker: "russel", line: "Right now, though, you can't even tell a class from an object. Climb up there like this, and it will unbuild you one attribute at a time." },
+      { speaker: "russel", line: "Train first. Learn how classes differ from objects, how methods and attributes work, what special methods do, and how to read, set, check and delete attributes by name. Every mission you clear loosens one coil of it." },
+      { speaker: "russel", line: "Clear them all, and I'll fly you to its lair myself. Until then, stay close, I've got your back." },
+      { speaker: "player", line: "...Understood. Teach me how to build things properly." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below. Move fast, before the village forgets what a blueprint is." }
+    ],
+    storageKey: "pq_cv_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='cv') }}"
+  });
+  window.cvIntro = cvIntro;
+  cvIntro.play();
+  })();
+</script>
+{% endif %}
+{% if world.slug == 'oop-village' %}
+<script>
+  // Wrapped so it can re-run on every in-app page swap without "already been declared" errors.
+  (function () {
+  // ---- First-visit cutscene: a jungle sky-island, a bone-staff elder, a serpent around the Nexus ----
+  const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+
+  const ovIntro = new DialogueSystem({
+    characters: {
+      mike: {
+        name: "Mike the Great",
+        portrait: "{{ url_for('static', filename='images/characters/mike_the_great.png') }}",
+        side: "left"
+      },
+      elder: {
+        name: "Elder Rex, the Bone Warden",
+        portrait: "{{ url_for('static', filename='images/characters/oop_civilian.png') }}",
+        side: "left"
+      },
+      boss: {
+        name: "???",
+        portrait: "{{ url_for('static', filename='images/characters/oop_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"
+      },
+      polymorra: {
+        name: "Polymorra, the Pillar Serpent",
+        portrait: "{{ url_for('static', filename='images/characters/oop_boss.png') }}",
+        side: "left",
+        width: "clamp(330px, 46vw, 600px)"
+      },
+      russel: {
+        name: "Russel",
+        portrait: "{{ url_for('static', filename='images/characters/russel.png') }}",
+        side: "left"
+      },
+      player: {
+        name: heroName,
+        portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+        side: "right"
+      }
+    },
+    script: [
+      { speaker: "player", line: "...Glowing mushrooms, rope bridges, a waterfall running backwards. This place is alive." },
+      { speaker: "mike",   line: heroName + ". Welcome to OOP Village, the jungle sky-island where every machine, potion and bridge is an object that knows its own job." },
+      { speaker: "mike",   line: "The Energy Wheel, the Stability Cores, the Mushroom and Potion stalls, the Arcane Nexus Gateway. All of it stands on four pillars: encapsulation, inheritance, polymorphism and abstraction." },
+      { speaker: "mike",   line: "But the pillars are cracking. Relics let anyone rewrite their power. Children forget their parents. Every bridge answers the same call in the same way. The Nexus is losing its shape." },
+      { speaker: "elder",  line: "Easy now, traveler. Don't step on the vines, they bite." },
+      { speaker: "elder",  line: "I am Rex, the Bone Warden. This staff is the skull of the first beast my grandmother's grandmother ever tamed. It taught her the oldest rule of this island: a child inherits from its parent, and then becomes its own creature." },
+      { speaker: "elder",  line: "These days my crocodile can't remember whose child he is. The potions pour out the wrong dose. And the lanterns? They won't light, because nobody told them they are artifacts." },
+      { speaker: "elder",  line: "Please... teach whatever is out there how to protect its secrets, how to pass on its gifts, and how to keep a promise." },
+      { speaker: "mike",   line: "Something is feeding on every unprotected attribute and every broken contract, " + heroName + ". And it is very close." },
+      { speaker: "boss",   line: "*Above the Arcane Nexus, an obsidian-and-gold serpent uncoils into a great figure-eight. Twenty-sided dice spin off its coils. Class diagrams glow along its scales, half erased.*" },
+      { speaker: "boss",   line: "Public... public... everything public. No secrets. No parents. No promises. Only more of the same." },
+      { speaker: "player", line: "...It's rolling dice. Why is a snake rolling dice?" },
+      { speaker: "russel", line: "Hold it right there." },
+      { speaker: "russel", line: "Name's Russel. That's Polymorra, an old horror that grows wherever data is left unguarded, children are copy-pasted instead of inherited, or a promise is never enforced." },
+      { speaker: "polymorra", line: "ENCAPSULATION... DEVOURED. INHERITANCE... SHATTERED. POLYMORPHISM... ONE FORM ONLY." },
+      { speaker: "russel", line: "Don't let it rattle you. A private value behind a setter can't be fed on, and a class with a proper contract can't be broken. Polymorra only feeds on the careless ones." },
+      { speaker: "russel", line: "Right now, though, you can't even tell a parent from a child. Climb up there like this, and it will roll you into a different shape every turn." },
+      { speaker: "russel", line: "Train first. Learn how encapsulation protects data, how inheritance lets classes reuse each other, how polymorphism lets one call do many things, how abstraction defines contracts, and how objects are built from other objects. Every mission you clear loosens one coil of it." },
+      { speaker: "russel", line: "Clear them all, and I'll fly you to its lair myself. Until then, stay close, I've got your back." },
+      { speaker: "player", line: "...Understood. Teach me how to build things that last." },
+      { speaker: "russel", line: "That's the spirit. Missions are right below. Move fast, before the pillars fall." }
+    ],
+    storageKey: "pq_ov_intro_seen_{{ current_user.id }}",
+    seenOnServer: {{ intro_seen | tojson }},
+    markSeenUrl: "{{ url_for('student.mark_intro_seen', key='ov') }}"
+  });
+  window.ovIntro = ovIntro;
+  ovIntro.play();
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ active_theme }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Python Quest{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='audio/medieval-theme.mp3') }}" as="audio">
+{% block head %}{% endblock %}
+{% if ui_layout %}
+<script src="{{ url_for('static', filename='js/ui-layout.js') }}"></script>
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+<style>
+/* Page backgrounds: always fit the whole viewport, centered, no awkward cropping */
+.scene-page {
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  min-height: 100vh;
+}
+@media (max-width: 768px) {
+  .scene-page { background-attachment: scroll !important; background-size: cover !important; }
+}
+</style>
+</head>
+<body data-bgm="medieval">
+
+<div class="screen-fx" aria-hidden="true">
+  <div class="vignette-layer"></div>
+  <div class="scan-layer"></div>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar{% if current_user.is_authenticated and current_user.is_admin %} sidebar-admin{% endif %}" id="sidebar">
+    <div class="brand brand-text" aria-label="Python Quest">
+      <span class="brand-flame flame-1"></span>
+      <span class="pq-word" aria-hidden="true">
+        <span class="pq-word-top">PYTHON</span>
+        <span class="pq-word-bot"><i></i>QUEST<i></i></span>
+      </span>
+      <span class="brand-flame flame-2"></span>
+    </div>
+
+    {% if current_user.is_authenticated and not current_user.is_admin %}
+      {# ---- Main navigation: the places a student goes to play ---- #}
+      <nav class="nav-main" aria-label="Main">
+        <a class="nav-link {{ 'active' if request.endpoint=='student.dashboard' }}" href="{{ url_for('student.dashboard') }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint and 'world' in request.endpoint }}" href="{{ url_for('student.world_map') }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6l7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/></svg>
+          <span class="nav-label">World Map</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint=='student.practice' }}" href="{{ url_for('student.practice') }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span class="nav-label">Practice</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint=='student.shop' }}" href="{{ url_for('student.shop') }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><path d="M9 13a3 3 0 006 0"/></svg>
+          <span class="nav-label">Shop</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint=='student.leaderboard' }}" href="{{ url_for('student.leaderboard') }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0z"/><path d="M17 6h3a3 3 0 01-3 3M7 6H4a3 3 0 003 3"/></svg>
+          <span class="nav-label">Leaderboard</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint=='student.analytics' }}" href="{{ url_for('student.analytics') }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg>
+          <span class="nav-label">Analytics</span>
+        </a>
+      </nav>
+
+      {# ---- Account tools: compact icon buttons, always on the right ---- #}
+      <div class="nav-account" role="group" aria-label="Account">
+        <a class="nav-icon {{ 'active' if request.endpoint=='student.profile' }}" href="{{ url_for('student.profile') }}" data-tip="Profile" aria-label="Profile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg>
+        </a>
+        <a class="nav-icon {{ 'active' if request.endpoint=='student.notifications' }}" href="{{ url_for('student.notifications') }}" data-tip="Notifications" aria-label="Notifications{% if unread_notifications %} ({{ unread_notifications }} unread){% endif %}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+          {% if unread_notifications %}<span class="badge-count">{{ unread_notifications }}</span>{% endif %}
+        </a>
+        <a class="nav-icon {{ 'active' if request.endpoint=='student.settings' }}" href="{{ url_for('student.settings') }}" data-tip="Settings" aria-label="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+        </a>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <button type="button" class="nav-icon" id="bgmToggleBtn" data-tip="Toggle Music" aria-label="Toggle background music"><span id="bgmIcon"></span></button>
+        <a class="nav-icon nav-icon-logout" href="{{ url_for('auth.logout') }}" data-no-ajax data-tip="Logout" aria-label="Logout">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        </a>
+      </div>
+    {% elif current_user.is_authenticated and current_user.is_admin %}
+      <nav class="nav-main" aria-label="Admin">
+        <a class="nav-link {{ 'active' if request.endpoint=='admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><span class="nav-label">Dashboard</span></a>
+        <a class="nav-link {{ 'active' if request.endpoint=='admin.students' or request.endpoint=='admin.student_detail' }}" href="{{ url_for('admin.students') }}"><span class="nav-label">Students</span></a>
+        <div class="nav-section-title">Content</div>
+        <a class="nav-link {{ 'active' if request.endpoint and 'world' in request.endpoint }}" href="{{ url_for('admin.worlds') }}"><span class="nav-label">Worlds</span></a>
+        <a class="nav-link {{ 'active' if request.endpoint and 'lesson' in request.endpoint }}" href="{{ url_for('admin.lessons') }}"><span class="nav-label">Lessons</span></a>
+        <a class="nav-link {{ 'active' if request.endpoint and ('quiz' in request.endpoint or 'question' in request.endpoint) and 'daily_quiz' not in request.endpoint }}" href="{{ url_for('admin.quizzes') }}"><span class="nav-label">Quizzes</span></a>
+        <a class="nav-link {{ 'active' if request.endpoint and 'daily_quiz' in request.endpoint }}" href="{{ url_for('admin.daily_quiz_list') }}"><span class="nav-label">Daily Quiz</span></a>
+        <a class="nav-link {{ 'active' if request.endpoint and ('challenge' in request.endpoint or 'test_case' in request.endpoint or 'hint' in request.endpoint) }}" href="{{ url_for('admin.challenges') }}"><span class="nav-label">Coding Challenges</span></a>
+        <div class="nav-section-title">Engagement</div>
+        <a class="nav-link {{ 'active' if request.endpoint=='admin.announcements' }}" href="{{ url_for('admin.announcements') }}"><span class="nav-label">Announcements</span></a>
+        <a class="nav-link {{ 'active' if request.endpoint=='admin.activity_log' }}" href="{{ url_for('admin.activity_log') }}"><span class="nav-label">Activity Log</span></a>
+        <div class="nav-section-title">Appearance</div>
+        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('ui_editor') }}" href="{{ url_for('ui_editor.editor') }}"><span class="nav-label">UI Editor</span></a>
+      </nav>
+
+      <div class="nav-account" role="group" aria-label="Account">
+        <button type="button" class="nav-icon" id="bgmToggleBtn" data-tip="Toggle Music" aria-label="Toggle background music"><span id="bgmIcon"></span></button>
+        <a class="nav-icon nav-icon-logout" href="{{ url_for('auth.logout') }}" data-no-ajax data-tip="Logout" aria-label="Logout">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        </a>
+      </div>
+    {% else %}
+      <div class="nav-account" role="group" aria-label="Account">
+        <button type="button" class="nav-icon" id="bgmToggleBtn" data-tip="Toggle Music" aria-label="Toggle background music"><span id="bgmIcon"></span></button>
+      </div>
+    {% endif %}
+  </aside>
+
+  <main class="main-content {% if current_user.is_authenticated and current_user.is_admin %}admin-portal-bg{% endif %}">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<div class="toast-stack" id="toastStack">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="toast toast-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+{% if onboarding_tour %}{% include "_onboarding_tour.html" %}{% endif %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/page-nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bg-music.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script>
+/* Layout fixes (kept in one place):
+   1) Scene backgrounds bleed edge-to-edge (no brown strip next to the nav bar).
+   2) String Village's citizen is scaled to the same on-screen height as the other villages' citizens. */
+(function () {
+  const px = (v) => parseFloat(v) || 0;
+
+  /* ---- 1) full-bleed scene background ---- */
+  function bleed() {
+    const main = document.querySelector("main.main-content");
+    if (!main) return;
+    document.querySelectorAll(".scene-page").forEach((el) => {
+      ["marginLeft", "marginTop", "marginRight", "paddingLeft", "paddingTop", "paddingRight"].forEach((k) => { el.style[k] = ""; });
+      const m = main.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const sb = main.offsetWidth - main.clientWidth;
+      const gl = Math.max(0, r.left - m.left), gt = Math.max(0, r.top - m.top);
+      const gr = Math.max(0, m.right - sb - r.right);
+      if (gl) { el.style.marginLeft = (px(cs.marginLeft) - gl) + "px"; el.style.paddingLeft = (px(cs.paddingLeft) + gl) + "px"; }
+      if (gt) { el.style.marginTop = (px(cs.marginTop) - gt) + "px"; el.style.paddingTop = (px(cs.paddingTop) + gt) + "px"; }
+      if (gr) { el.style.marginRight = (px(cs.marginRight) - gr) + "px"; el.style.paddingRight = (px(cs.paddingRight) + gr) + "px"; }
+    });
+  }
+
+  /* ---- 2) String Village citizen: match the other citizens' on-screen height ---- */
+  let refRatio = 0;   // height / width of a citizen art padded to the hero's proportions
+  (function () {
+    const i = new Image();
+    i.onload = () => { refRatio = i.naturalHeight / i.naturalWidth; scan(); };
+    i.src = "{{ url_for('static', filename='images/characters/dictionaries_sets_civilian.png') }}";
+  })();
+  function fitCitizen(img) {
+    if (!refRatio || !img.naturalWidth) return;
+    img.style.removeProperty("height");
+    const w = img.getBoundingClientRect().width;
+    if (!w) return;
+    img.style.setProperty("height", (w * refRatio) + "px", "important");
+    img.style.setProperty("object-fit", "contain", "important");
+    img.style.setProperty("object-position", "center bottom", "important");
+    img.dataset.pqW = String(Math.round(w));
+  }
+  function scan() {
+    document.querySelectorAll('img[src*="string_civilian"]').forEach((img) => {
+      if (!img.dataset.pqFit) {
+        img.dataset.pqFit = "1";
+        img.addEventListener("load", () => fitCitizen(img));
+      }
+      if (img.complete && !img.style.height) fitCitizen(img);   // (re)apply if missing or wiped
+    });
+  }
+  function refit() {
+    document.querySelectorAll('img[src*="string_civilian"]').forEach((img) => { img.style.removeProperty("height"); });
+    scan();
+  }
+
+  let t = null;
+  const run = () => { clearTimeout(t); t = setTimeout(bleed, 30); };
+  window.addEventListener("load", () => { run(); refit(); });
+  window.addEventListener("resize", () => { run(); refit(); });
+  document.addEventListener("click", () => { setTimeout(scan, 0); setTimeout(scan, 120); }, true);
+  document.addEventListener("keydown", () => { setTimeout(scan, 0); setTimeout(scan, 120); }, true);
+  new MutationObserver(() => { scan(); run(); }).observe(document.body, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ["src", "class"]
+  });
+  setInterval(scan, 150);   // safety net: catches any frame where the citizen shows before it is fitted
+  run(); scan();
+})();
+</script>
+{% if ui_layout %}
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply&&window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+{% if lang != 'en' %}
+<script>
+  /* Translates text that JavaScript puts on the page (dialogue, boss-fight messages...). */
+  (function () {
+    const TABLE = {{ client_tr() | tojson }};
+    const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "PRE", "CODE", "INPUT"]);
+    function fix(node) {
+      if (node.nodeType === 3) {
+        const raw = node.nodeValue, key = raw.trim();
+        if (key && TABLE[key] && TABLE[key] !== key) {
+          node.nodeValue = raw.replace(key, TABLE[key]);
+        }
+        return;
+      }
+      if (node.nodeType !== 1 || SKIP.has(node.tagName)) return;
+      for (const child of node.childNodes) fix(child);
+    }
+    fix(document.body);
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === "characterData") fix(r.target);
+        for (const n of r.addedNodes) fix(n);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  })();
+</script>
+{% endif %}
+{% include '_copy_hint.html' %}
+</body>
+</html>

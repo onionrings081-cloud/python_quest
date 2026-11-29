@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if lesson else 'New' }} Lesson — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar"><div class="topbar-title">{{ 'Edit' if lesson else 'New' }} Lesson</div></div>
+<form method="POST" class="card" style="max-width:760px;">
+  <div class="grid grid-2">
+    <div class="form-group">
+      <label>World</label>
+      <select name="world_id" required>
+        {% for w in worlds %}<option value="{{ w.id }}" {{ 'selected' if lesson and lesson.world_id==w.id }}>{{ w.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group"><label>Title</label><input type="text" name="title" value="{{ lesson.title if lesson else '' }}" required></div>
+  </div>
+  <div class="form-group"><label>Explanation</label><textarea name="explanation" required>{{ lesson.explanation if lesson else '' }}</textarea></div>
+  <div class="form-group"><label>Code Example</label><textarea name="code_example">{{ lesson.code_example if lesson else '' }}</textarea></div>
+  <div class="form-group"><label>Expected Output</label><textarea name="expected_output">{{ lesson.expected_output if lesson else '' }}</textarea></div>
+  <div class="form-group"><label>Mini Challenge</label><textarea name="mini_challenge">{{ lesson.mini_challenge if lesson else '' }}</textarea></div>
+  <div class="grid grid-2">
+    <div class="form-group"><label>XP Reward</label><input type="number" name="xp_reward" value="{{ lesson.xp_reward if lesson else 30 }}"></div>
+    <div class="form-group"><label>Order Index</label><input type="number" name="order_index" value="{{ lesson.order_index if lesson else 0 }}"></div>
+  </div>
+  <div class="checkbox-row mb-16"><input type="checkbox" name="is_published" id="pub" {{ 'checked' if not lesson or lesson.is_published }}><label for="pub" style="margin:0;">Published</label></div>
+  <button class="btn btn-primary" type="submit">Save Lesson</button>
+  <a href="{{ url_for('admin.lessons') }}" class="btn btn-ghost">Cancel</a>
+</form>
+{% endblock %}

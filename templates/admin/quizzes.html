@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Manage Quizzes — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">📝 Manage Quizzes</div>
+  <a href="{{ url_for('admin.quiz_new') }}" class="btn btn-primary">+ New Quiz</a>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>Title</th><th>World</th><th>Difficulty</th><th>Questions</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for q in quizzes %}
+      <tr>
+        <td>{{ q.title }}</td>
+        <td>{{ q.world.name }}</td>
+        <td><span class="pill pill-{{ q.difficulty }}">{{ q.difficulty.title() }}</span></td>
+        <td>{{ q.questions|length }}</td>
+        <td>
+          <a href="{{ url_for('admin.quiz_edit', quiz_id=q.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+          <form method="POST" action="{{ url_for('admin.quiz_delete', quiz_id=q.id) }}" style="display:inline;" onsubmit="return confirm('Delete this quiz?');">
+            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">No quizzes yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

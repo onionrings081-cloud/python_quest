@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Welcome — Python Quest</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='images/logo.png') }}" as="image">
+<link rel="preload" href="{{ url_for('static', filename='images/characters/mike_the_great.png') }}" as="image">
+</head>
+<body class="ob-body" data-stage="{{ state.stage }}">
+
+<div class="ob-stage" id="obStage">
+  <div class="ob-bg" id="obBg" style="--ob-bg:url('{{ url_for('static', filename='images/world-map-bg.jpg') }}')"></div>
+  <canvas class="ob-fx" id="obFx" aria-hidden="true"></canvas>
+  <div class="ob-vignette" aria-hidden="true"></div>
+
+  <!-- Sound switch: always available -->
+  <button type="button" class="ob-btn ob-sound" id="obSound" aria-pressed="false" aria-label="Sound">
+    <span class="ob-sound-icon" id="obSoundIcon" aria-hidden="true"></span>
+    <span class="ob-sound-label" id="obSoundLabel">Sound on</span>
+  </button>
+
+  <!-- ===================== PHASE 1: CINEMATIC INTRO (14 s) ===================== -->
+  <section class="ob-screen" id="scIntro" data-scene="0" hidden aria-label="Introduction">
+    <div class="ob-bar ob-bar-top" aria-hidden="true"></div>
+    <div class="ob-bar ob-bar-bottom" aria-hidden="true"></div>
+
+    <video class="ob-intro-video" id="introVideo" muted playsinline preload="auto" hidden></video>
+
+    <div class="ob-intro-logo" id="introLogo">
+      <img src="{{ state.img.logo }}" alt="Python Quest">
+    </div>
+
+    <p class="ob-cap ob-cap-1">Every great programmer starts somewhere...</p>
+    <p class="ob-cap ob-cap-2">A world where logic becomes power, and every challenge makes you stronger.</p>
+
+    <div class="ob-intro-mike" id="introMike" aria-hidden="true">
+      <img src="{{ state.img.mike }}" alt="">
+    </div>
+    <div class="ob-intro-say" id="introSay">
+      <div class="ob-nameplate">Mike the Great</div>
+      <p id="introSayText"></p>
+    </div>
+
+    <div class="ob-story" id="obStory" aria-label="The story of Pythonia">
+      <div class="ob-story-pics" id="storyPics"></div>
+      <div class="ob-story-cap">
+        <div class="ob-story-dots" id="storyDots" aria-hidden="true"></div>
+        <p id="storyText"></p>
+      </div>
+    </div>
+
+    <p class="ob-cap ob-cap-4">Are you ready to begin your quest?</p>
+
+    <button type="button" class="ob-btn ob-skip" id="introSkip">Skip Intro</button>
+    <div class="ob-timeline" aria-hidden="true"><i id="introBar"></i></div>
+  </section>
+
+  <!-- ===================== PHASE 2: MIKE THE GREAT TUTORIAL ===================== -->
+  <section class="ob-screen ob-tutorial" id="scTutorial" hidden aria-label="Tutorial with Mike the Great">
+    <button type="button" class="ob-btn ob-skip" id="tutSkip">Skip Tutorial</button>
+
+    <div class="ob-mike" id="tutMike"><img src="{{ state.img.mike }}" alt="Mike the Great"></div>
+    <div class="ob-hero" id="tutHero"><img src="{{ state.img.hero }}" alt="Your hero"></div>
+
+    <div class="ob-stack" id="obStack">
+    <!-- Step 2: choose your identity -->
+    <div class="ob-panel ob-nick" id="nickPanel" hidden>
+      <label class="ob-label" for="nickInput">Your adventurer name</label>
+      <div class="ob-nick-row">
+        <input id="nickInput" class="ob-input" type="text" maxlength="{{ state.max + 10 }}" autocomplete="off" spellcheck="false" value="">
+        <button type="button" class="ob-btn ob-btn-gold" id="nickSave">Save Nickname</button>
+      </div>
+      <div class="ob-nick-msg" id="nickMsg" role="status" aria-live="polite"></div>
+      <div class="ob-preview" aria-label="Live preview">
+        <span class="ob-preview-tag">Preview</span>
+        <span class="ob-preview-name" id="nickPreview"></span>
+        <span class="ob-preview-sub">Python Quest adventurer</span>
+      </div>
+      <p class="ob-hint">Only your in-game name changes. Your login username and email stay exactly the same.</p>
+    </div>
+
+    <div class="ob-dialogue" id="tutBox">
+      <div class="ob-nameplate">Mike the Great</div>
+      <p class="ob-dialogue-text" id="tutText"></p>
+      <div class="ob-dialogue-foot">
+        <div class="ob-progress" id="tutProgress" aria-label="Progress"></div>
+        <div class="ob-nav">
+          <button type="button" class="ob-btn" id="tutPrev">Previous</button>
+          <button type="button" class="ob-btn ob-btn-gold" id="tutNext">Next</button>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 3: PLAYER PROFILE ===================== -->
+  <section class="ob-screen ob-profile" id="scProfile" hidden aria-label="Your adventurer profile">
+    <div class="ob-card" id="cardWrap">
+      <div class="ob-card-art"><img src="{{ state.img.hero }}" alt="Your hero"></div>
+      <div class="ob-card-body">
+        <div class="ob-card-kicker">Adventurer card</div>
+        <div class="ob-card-name" id="cardName"></div>
+        <button type="button" class="ob-link" id="cardEdit">Change nickname</button>
+        <div class="ob-card-edit" id="cardEditBox" hidden>
+          <input id="cardInput" class="ob-input" type="text" maxlength="{{ state.max + 10 }}" autocomplete="off" spellcheck="false">
+          <button type="button" class="ob-btn ob-btn-gold" id="cardSave">Save</button>
+          <div class="ob-nick-msg" id="cardMsg" role="status" aria-live="polite"></div>
+        </div>
+        <dl class="ob-stats">
+          <div><dt>Rank</dt><dd id="cardRank"></dd></div>
+          <div><dt>Level</dt><dd id="cardLevel"></dd></div>
+          <div><dt>XP</dt><dd id="cardXp"></dd></div>
+          <div><dt>Status</dt><dd>Ready for Adventure</dd></div>
+        </dl>
+        <button type="button" class="ob-btn ob-btn-gold ob-wide" id="cardContinue">Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 4: COMPLETION ===================== -->
+  <section class="ob-screen ob-complete" id="scComplete" hidden aria-label="Onboarding complete">
+    <canvas class="ob-confetti" id="obConfetti" aria-hidden="true"></canvas>
+    <div class="ob-mike ob-mike-end"><img src="{{ state.img.mike }}" alt="Mike the Great"></div>
+    <div class="ob-finale">
+      <div class="ob-dialogue ob-dialogue-end">
+        <div class="ob-nameplate">Mike the Great</div>
+        <p class="ob-dialogue-text" id="endText"></p>
+      </div>
+      <h1 class="ob-welcome" id="endTitle"></h1>
+      <p class="ob-welcome-sub" id="endSub"></p>
+      <div class="ob-chips" id="endChips">
+        <span class="ob-chip"><b>Level</b><i id="endLevel"></i></span>
+        <span class="ob-chip"><b>Rank</b><i id="endRank"></i></span>
+      </div>
+      <button type="button" class="ob-btn ob-btn-gold ob-start" id="endStart">Start My Adventure</button>
+    </div>
+  </section>
+
+  <!-- In-page confirmation (no browser alerts) -->
+  <div class="ob-modal" id="skipModal" hidden role="dialog" aria-modal="true" aria-labelledby="skipTitle">
+    <div class="ob-modal-box">
+      <h2 id="skipTitle">Skip the tutorial?</h2>
+      <p>Mike won't show you around, but everything is still in the menu whenever you need it.</p>
+      <div class="ob-modal-actions">
+        <button type="button" class="ob-btn" id="skipNo">Keep going</button>
+        <button type="button" class="ob-btn ob-btn-gold" id="skipYes">Skip Tutorial</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ob-fade" id="obFade" aria-hidden="true"></div>
+  <div class="ob-sr" id="obLive" aria-live="polite"></div>
+</div>
+
+<script>window.__OB__ = {{ state|tojson }};</script>
+<script src="{{ url_for('static', filename='js/onboarding.js') }}"></script>
+</body>
+</html>

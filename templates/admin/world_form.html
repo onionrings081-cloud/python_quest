@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if world else 'New' }} World — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar"><div class="topbar-title">{{ 'Edit' if world else 'New' }} World</div></div>
+<form method="POST" class="card" style="max-width:700px;">
+  <div class="grid grid-2">
+    <div class="form-group"><label>Name</label><input type="text" name="name" value="{{ world.name if world else '' }}" required></div>
+    <div class="form-group"><label>Slug (url-friendly)</label><input type="text" name="slug" value="{{ world.slug if world else '' }}" required></div>
+  </div>
+  <div class="form-group"><label>Description</label><textarea name="description">{{ world.description if world else '' }}</textarea></div>
+  <div class="grid grid-2">
+    <div class="form-group"><label>Topic (used for analytics)</label><input type="text" name="topic" value="{{ world.topic if world else '' }}" placeholder="e.g. loops" required></div>
+    <div class="form-group"><label>Order Index</label><input type="number" name="order_index" value="{{ world.order_index if world else 0 }}"></div>
+  </div>
+  <div class="form-group"><label>Icon (name only)</label><input type="text" name="icon" value="{{ world.icon if world else 'map' }}"></div>
+  <h4 class="mt-16">Boss Battle</h4>
+  <div class="form-group"><label>Boss Name</label><input type="text" name="boss_name" value="{{ world.boss_name if world else '' }}"></div>
+  <div class="form-group"><label>Boss Description</label><textarea name="boss_description">{{ world.boss_description if world else '' }}</textarea></div>
+  <div class="grid grid-2">
+    <div class="form-group"><label>Boss XP Reward</label><input type="number" name="boss_xp_reward" value="{{ world.boss_xp_reward if world else 500 }}"></div>
+    <div class="form-group"><label>Boss Coin Reward</label><input type="number" name="boss_coin_reward" value="{{ world.boss_coin_reward if world else 200 }}"></div>
+  </div>
+  {% if world %}
+  <div class="checkbox-row mb-16"><input type="checkbox" name="is_published" id="pub" {{ 'checked' if world.is_published }}><label for="pub" style="margin:0;">Published</label></div>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">Save World</button>
+  <a href="{{ url_for('admin.worlds') }}" class="btn btn-ghost">Cancel</a>
+</form>
+{% endblock %}

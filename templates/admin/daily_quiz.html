@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Daily Quiz — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">☀️ Daily Quiz Questions</div>
+</div>
+<p class="text-muted mb-16">
+  These questions are added on top of the built-in pool and join the normal 5-a-day rotation
+  (2 easy, 2 medium, 1 hard) right away — no restart needed. Disable a question to pull it out
+  of rotation without deleting its answer history.
+</p>
+
+<div class="card mb-24" style="max-width:760px;">
+  <h4>Add Question</h4>
+  <form method="POST" action="{{ url_for('admin.daily_quiz_new') }}">
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label>Topic</label>
+        <select name="topic" required>
+          {% for slug, label in topics %}
+          <option value="{{ slug }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Difficulty</label>
+        <select name="diff">
+          <option value="easy">Easy (+10 XP, +5 coins)</option>
+          <option value="medium">Medium (+20 XP, +8 coins)</option>
+          <option value="hard">Hard (+30 XP, +12 coins)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Question</label><textarea name="question" required></textarea></div>
+    <div class="form-group"><label>Code Snippet (optional)</label><textarea name="code" placeholder="print(1 + 2)"></textarea></div>
+    <div class="grid grid-2">
+      <div class="form-group"><label>Correct Answer</label><input type="text" name="correct" required></div>
+      <div class="form-group"><label>Wrong Answer #1</label><input type="text" name="wrong1" required></div>
+      <div class="form-group"><label>Wrong Answer #2</label><input type="text" name="wrong2" required></div>
+      <div class="form-group"><label>Wrong Answer #3</label><input type="text" name="wrong3" required></div>
+    </div>
+    <div class="form-group"><label>Explanation (shown after answering)</label><textarea name="why"></textarea></div>
+    <button class="btn btn-primary" type="submit">Add Daily Quiz Question</button>
+  </form>
+</div>
+
+<div class="card">
+  <h4>Added Questions ({{ questions|length }})</h4>
+  <table>
+    <thead><tr><th>Topic</th><th>Difficulty</th><th>Question</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for q in questions %}
+      <tr>
+        <td>{{ q.topic_label }}</td>
+        <td><span class="pill pill-{{ q.diff }}">{{ q.diff.title() }}</span></td>
+        <td>{{ q.question }}</td>
+        <td><span class="pill {{ 'pill-easy' if q.is_active else 'pill-hard' }}">{{ 'Active' if q.is_active else 'Disabled' }}</span></td>
+        <td>
+          <form method="POST" action="{{ url_for('admin.daily_quiz_toggle_active', question_id=q.id) }}" style="display:inline;">
+            <button class="btn btn-ghost btn-sm" type="submit">{{ 'Disable' if q.is_active else 'Enable' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.daily_quiz_delete', question_id=q.id) }}" style="display:inline;" onsubmit="return confirm('Delete this question?');">
+            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">No added questions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Profile — Python Quest{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dialogue.css') }}">
+<style>
+  .hero-showcase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 20px 22px;
+    background: radial-gradient(ellipse at 50% 0%, var(--bg-2) 0%, var(--bg-1-solid) 70%);
+  }
+  .hero-showcase-portrait {
+    width: 100%;
+    height: 300px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .hero-showcase-portrait img {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(6px 10px 0 var(--shadow-color)) drop-shadow(0 0 22px rgba(232,185,61,0.35));
+  }
+  .hero-nametag {
+    font-family: "Press Start 2P", monospace;
+    font-size: 15px;
+    color: var(--bg-0);
+    background: var(--gold);
+    border: 2px solid var(--bevel-dark);
+    padding: 9px 20px;
+    margin-top: 14px;
+    box-shadow: 3px 3px 0 var(--shadow-color);
+  }
+  .hero-showcase-sub { text-align: center; margin-top: 10px; }
+  @media (max-width: 640px) { .hero-showcase-portrait { height: 220px; } }
+
+  .gallery-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  @media (max-width: 1000px) { .gallery-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .gallery-card {
+    position: relative;
+    text-align: center;
+    padding: 16px 10px 14px;
+    transition: transform .15s ease;
+  }
+  .gallery-card.current { border-color: var(--gold); box-shadow: 4px 4px 0 var(--shadow-color), 0 0 14px rgba(232,185,61,0.35); }
+  .gallery-card .gallery-portrait-frame {
+    width: 100%; aspect-ratio: 3 / 4;
+    display: flex; align-items: flex-end; justify-content: center;
+    overflow: hidden; margin-bottom: 10px;
+    background: var(--bg-2);
+  }
+  .gallery-card .gallery-portrait-frame img { width: 88%; height: auto; }
+  .gallery-card.locked .gallery-portrait-frame img { filter: grayscale(1) brightness(0.35); }
+  .gallery-card .gallery-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .gallery-card.locked .gallery-name { color: var(--text-2); }
+  .gallery-card .gallery-range { font-family: "Press Start 2P", monospace; font-size: 10px; color: var(--text-2); letter-spacing: .5px; }
+  .gallery-lock-badge {
+    position: absolute; top: 10px; right: 10px;
+    width: 26px; height: 26px; border-radius: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg-2); color: var(--text-2);
+    border: 2px solid var(--bevel-dark);
+    clip-path: polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+  }
+  .gallery-current-badge {
+    position: absolute; top: 10px; right: 10px;
+    font-family: "Press Start 2P", monospace; font-size: 10px;
+    background: var(--gold); color: var(--bg-0);
+    padding: 4px 8px; border: 2px solid var(--bevel-dark);
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="scene-page profile-page">
+<div class="topbar">
+  <div class="topbar-title">🎮 My Profile</div>
+</div>
+
+<div class="card hero-showcase mb-24">
+  <div class="hero-showcase-portrait">
+    <img src="{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}" alt="{{ hero_tier.name }}">
+  </div>
+  <div class="hero-nametag">{{ current_user.full_name }}</div>
+  <div class="hero-showcase-sub">
+    <p class="text-muted">@{{ current_user.username }} · Level {{ profile.level }} · {{ profile.title }}</p>
+    <p class="text-muted" style="font-size:13px; margin-top:2px;">🛡 Rank: <strong>{{ hero_tier.name }}</strong></p>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-24">
+  <div class="card stat-tile"><span class="label">Total XP</span><span class="value">{{ profile.total_xp }}</span></div>
+  <div class="card stat-tile"><span class="label">Coins</span><span class="value">🪙 {{ profile.coins }}</span></div>
+  <div class="card stat-tile"><span class="label">Bosses Defeated</span><span class="value">{{ profile.bosses_defeated }}</span></div>
+  <div class="card stat-tile"><span class="label">Achievements</span><span class="value">{{ achievements|length }}</span></div>
+</div>
+
+<div class="grid grid-2 mb-24">
+  <div class="card">
+    <h4>Coding Stats</h4>
+    <p>Challenges Solved: <strong>{{ profile.challenges_solved }}</strong></p>
+    <p>Challenges Failed: <strong>{{ profile.challenges_failed }}</strong></p>
+    <p>Success Rate: <strong>{{ success_rate }}%</strong></p>
+    <p>Quizzes Completed: <strong>{{ profile.quizzes_completed }}</strong></p>
+  </div>
+  <div class="card">
+    <h4>Topic Mastery</h4>
+    {% for t in topic_breakdown %}
+      <div class="flex-between mt-8"><span>{{ t.topic.title() }}</span><span>{{ t.percent }}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:{{ t.percent }}%"></div></div>
+    {% else %}
+      <p class="text-muted">Complete quizzes and challenges to see your mastery breakdown.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card mb-24">
+  <h4>🏆 Achievements</h4>
+  <div class="grid grid-4">
+    {% for sa in achievements %}
+      <div class="card-flat text-center">
+        <div style="font-size:28px;">🏅</div>
+        <strong>{{ sa.achievement.name }}</strong>
+        <p class="text-muted" style="font-size:12px;">{{ sa.achievement.description }}</p>
+      </div>
+    {% else %}
+      <p class="text-muted">No achievements yet — go earn some!</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h4>🛡 Hero Evolution</h4>
+  <p class="text-muted" style="font-size:13px; margin:2px 0 16px;">Your look upgrades every 10 levels. Once a hero is unlocked, you can pick it to play as — even after you outlevel it.</p>
+  <div class="gallery-grid">
+    {% for tier in character_gallery %}
+      <div class="card-flat gallery-card {{ 'locked' if not tier.unlocked }} {{ 'current' if tier.is_current }}">
+        {% if tier.is_current %}
+          <span class="gallery-current-badge" title="Hero in use">NOW</span>
+        {% elif not tier.unlocked %}
+          <span class="gallery-lock-badge" title="Locked">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+          </span>
+        {% endif %}
+        <div class="gallery-portrait-frame">
+          <img src="{{ url_for('static', filename='images/characters/' ~ tier.portrait) }}" alt="{{ tier.name }}">
+        </div>
+        <div class="gallery-name">{{ tier.name }}</div>
+        <div class="gallery-range">LVL {{ tier.min_level }}–{{ tier.max_level }}</div>
+        {% if not tier.unlocked %}
+          <p class="text-muted" style="font-size:11px; margin-top:6px;">Unlocks at Level {{ tier.min_level }}</p>
+        {% elif not tier.is_current %}
+          <form method="post" action="{{ url_for('student.select_hero') }}" style="margin-top:8px;">
+            <input type="hidden" name="hero" value="{{ tier.key }}">
+            <button class="btn btn-primary btn-sm" type="submit">Use this hero</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card mb-24" id="edit-profile" style="margin-top:24px;">
+  <h4>✏️ Edit Profile</h4>
+  <form method="post" action="{{ url_for('student.edit_profile') }}" autocomplete="off">
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" name="full_name" value="{{ current_user.full_name }}" maxlength="120" required>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" value="{{ current_user.username }}" minlength="3" maxlength="30" autocapitalize="off" spellcheck="false" required>
+      </div>
+    </div>
+    {% if villages %}
+    <div class="form-group">
+      <label>Village</label>
+      <select name="village_id" required>
+        {% if not current_user.village_id %}<option value="" disabled selected>Select your village</option>{% endif %}
+        {% for v in villages %}
+        <option value="{{ v.id }}" {{ 'selected' if current_user.village_id == v.id }}>{{ v.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <p class="text-muted" style="font-size:12px;">Username: 3–30 characters, letters, numbers, dot, dash or underscore. You log in with it, so remember the new one.</p>
+    <button class="btn btn-primary mt-16" type="submit">Save Changes</button>
+  </form>
+</div>
+
+<div class="card mb-24">
+  <h4>🔒 Change Password</h4>
+  <form method="post" action="{{ url_for('student.change_password') }}" autocomplete="off">
+    <div class="form-group">
+      <label>Current Password</label>
+      <input type="password" name="current_password" autocomplete="current-password" required>
+    </div>
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" name="new_password" minlength="6" autocomplete="new-password" required>
+      </div>
+      <div class="form-group">
+        <label>Confirm New Password</label>
+        <input type="password" name="confirm_password" minlength="6" autocomplete="new-password" required>
+      </div>
+    </div>
+    <button class="btn btn-primary mt-16" type="submit">Change Password</button>
+  </form>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,167 @@
+{# ---------------------------------------------------------------------
+   Floating-island icon set for the World Map.
+   6 hand-built islands, one per world (order_index 1-6), deliberately
+   escalating in visual complexity: island 1 is a bare grassy mound,
+   island 6 is a glowing wizard tower with a full aurora sky. Anything
+   past order 6 falls back to render_generic_island() so new worlds
+   still render something reasonable.
+   All ids are namespaced with {{ uid }} so multiple copies on one
+   page never collide.
+--------------------------------------------------------------------- #}
+
+{% macro clouds(uid, tone='#ffffff') %}
+  <ellipse cx="26" cy="86" rx="22" ry="10" fill="{{ tone }}" opacity=".9"/>
+  <ellipse cx="54" cy="90" rx="26" ry="11" fill="{{ tone }}"/>
+  <ellipse cx="86" cy="85" rx="20" ry="9" fill="{{ tone }}" opacity=".9"/>
+  <ellipse cx="40" cy="82" rx="16" ry="8" fill="{{ tone }}" opacity=".85"/>
+  <ellipse cx="72" cy="80" rx="14" ry="7" fill="{{ tone }}" opacity=".85"/>
+{% endmacro %}
+
+{# 1 — Variable and Datatype Village: one bare grass mound, one tree. Simplest. #}
+{% macro island_1(uid) %}
+<svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  {{ clouds(uid) }}
+  <path d="M20 62 Q60 46 100 62 L92 78 Q60 88 28 78 Z" fill="#8a6a45"/>
+  <path d="M24 62 Q60 50 96 62 Q60 72 24 62 Z" fill="#7cae4e"/>
+  <rect x="56" y="34" width="6" height="18" fill="#6b4a2e"/>
+  <circle cx="59" cy="30" r="13" fill="#5f9b3d"/>
+</svg>
+{% endmacro %}
+
+{# 2 — Input Forest: denser trees + a pond, a bit more colour. #}
+{% macro island_2(uid) %}
+<svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  {{ clouds(uid) }}
+  <path d="M16 60 Q60 42 104 60 L94 80 Q60 90 26 80 Z" fill="#7a5a3a"/>
+  <path d="M20 60 Q60 46 100 60 Q60 74 20 60 Z" fill="#5f9b3d"/>
+  <ellipse cx="42" cy="63" rx="10" ry="5" fill="#3f7bb0"/>
+  <g>
+    <rect x="30" y="28" width="5" height="16" fill="#5c4128"/>
+    <circle cx="32.5" cy="25" r="11" fill="#4c8a34"/>
+    <rect x="60" y="22" width="6" height="20" fill="#5c4128"/>
+    <circle cx="63" cy="18" r="13" fill="#5f9b3d"/>
+    <rect x="82" y="30" width="5" height="15" fill="#5c4128"/>
+    <circle cx="84.5" cy="27" r="10" fill="#3f7a2a"/>
+  </g>
+</svg>
+{% endmacro %}
+
+{# 3 — Condition Castle: stone island with towers, flag, windows. #}
+{% macro island_3(uid) %}
+<svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  {{ clouds(uid) }}
+  <path d="M14 60 Q60 40 106 60 L96 82 Q60 92 24 82 Z" fill="#8d8a82"/>
+  <path d="M18 60 Q60 46 102 60 Q60 70 18 60 Z" fill="#6f6c64"/>
+  <rect x="34" y="30" width="14" height="26" fill="#a6a297"/>
+  <polygon points="34,30 41,20 48,30" fill="#8a3a2e"/>
+  <rect x="70" y="24" width="16" height="32" fill="#b0ac9f"/>
+  <polygon points="70,24 78,12 86,24" fill="#a8402e"/>
+  <rect x="48" y="40" width="22" height="16" fill="#9a968a"/>
+  <rect x="40" y="36" width="4" height="4" fill="#3a2a17"/>
+  <rect x="76" y="30" width="4" height="4" fill="#3a2a17"/>
+  <line x1="78" y1="12" x2="78" y2="4" stroke="#5c4128" stroke-width="2"/>
+  <polygon points="78,4 88,7 78,10" fill="#e8b93d"/>
+</svg>
+{% endmacro %}
+
+{# 4 — Loop Dungeon: dark rock, glowing lava cracks, cave mouth. #}
+{% macro island_4(uid) %}
+<svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="lava-{{ uid }}" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#ffcf6b"/>
+      <stop offset="55%" stop-color="#e8792e"/>
+      <stop offset="100%" stop-color="#7a2210"/>
+    </radialGradient>
+  </defs>
+  {{ clouds(uid, '#d9d2e6') }}
+  <path d="M12 60 Q60 38 108 60 L98 84 Q60 94 22 84 Z" fill="#4a3a4e"/>
+  <path d="M16 60 Q60 44 104 60 Q60 72 16 60 Z" fill="#382a3c"/>
+  <ellipse cx="60" cy="52" rx="20" ry="16" fill="url(#lava-{{ uid }})"/>
+  <ellipse cx="60" cy="56" rx="12" ry="9" fill="#1c1420"/>
+  <path d="M30 68 q4 -8 8 0 q4 -10 8 2" stroke="#ff9d4d" stroke-width="2" fill="none" opacity=".85"/>
+  <path d="M78 70 q4 -7 8 1" stroke="#ff9d4d" stroke-width="2" fill="none" opacity=".85"/>
+  <circle cx="24" cy="46" r="2" fill="#ffb95e"/>
+  <circle cx="94" cy="42" r="2.4" fill="#ffb95e"/>
+  <circle cx="70" cy="30" r="1.6" fill="#ffb95e"/>
+</svg>
+{% endmacro %}
+
+{# 5 — List Mountain: layered strata, snow cap, pines, waterfall. #}
+{% macro island_5(uid) %}
+<svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="rock-{{ uid }}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8f8577"/>
+      <stop offset="100%" stop-color="#5c5346"/>
+    </linearGradient>
+  </defs>
+  {{ clouds(uid) }}
+  <path d="M10 62 Q60 40 110 62 L98 86 Q60 96 22 86 Z" fill="url(#rock-{{ uid }})"/>
+  <path d="M60 14 L82 56 L38 56 Z" fill="#6e6456"/>
+  <path d="M60 14 L70 36 L50 36 Z" fill="#f2f4f8"/>
+  <path d="M60 14 L66 26 L54 26 Z" fill="#ffffff"/>
+  <polygon points="26,58 34,42 42,58" fill="#3f6b34"/>
+  <polygon points="34,64 42,46 50,64" fill="#345a2b"/>
+  <polygon points="82,60 90,44 98,60" fill="#3f6b34"/>
+  <path d="M60 40 L60 78" stroke="#bfe3ef" stroke-width="4" opacity=".8"/>
+  <ellipse cx="60" cy="80" rx="8" ry="4" fill="#bfe3ef" opacity=".7"/>
+</svg>
+{% endmacro %}
+
+{# 6 — Function Tower: wizard tower, glowing orb, stars, aurora. Most elaborate. #}
+{% macro island_6(uid) %}
+<svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="orb-{{ uid }}" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#fff6d6"/>
+      <stop offset="45%" stop-color="#ffd76b"/>
+      <stop offset="100%" stop-color="#7a9b4a"/>
+    </radialGradient>
+    <linearGradient id="tower-{{ uid }}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a6fb0"/>
+      <stop offset="100%" stop-color="#5a4180"/>
+    </linearGradient>
+    <radialGradient id="aurora-{{ uid }}" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c88fe0" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#c88fe0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="60" cy="46" r="46" fill="url(#aurora-{{ uid }})"/>
+  {{ clouds(uid) }}
+  <path d="M14 62 Q60 42 106 62 L96 84 Q60 94 24 84 Z" fill="#5a4a72"/>
+  <path d="M18 62 Q60 48 102 62 Q60 74 18 62 Z" fill="#42355a"/>
+  <rect x="50" y="26" width="20" height="38" fill="url(#tower-{{ uid }})"/>
+  <polygon points="46,26 60,8 74,26" fill="#3a2a58"/>
+  <rect x="56" y="36" width="8" height="10" fill="#2a1f42"/>
+  <rect x="52" y="52" width="6" height="6" fill="#2a1f42"/>
+  <rect x="62" y="52" width="6" height="6" fill="#2a1f42"/>
+  <circle cx="60" cy="14" r="8" fill="url(#orb-{{ uid }})"/>
+  <ellipse cx="60" cy="14" rx="16" ry="5" fill="none" stroke="#ffd76b" stroke-width="1.4" opacity=".8"/>
+  <g fill="#ffe9a8">
+    <path d="M20 30 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z"/>
+    <path d="M98 22 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z"/>
+    <path d="M92 50 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z"/>
+  </g>
+</svg>
+{% endmacro %}
+
+{% macro render_generic_island(uid) %}
+<svg viewBox="0 0 120 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+  {{ clouds(uid) }}
+  <path d="M18 62 Q60 44 102 62 L92 82 Q60 92 28 82 Z" fill="#7a6a52"/>
+  <path d="M22 62 Q60 50 98 62 Q60 72 22 62 Z" fill="#6f8c46"/>
+  <circle cx="60" cy="38" r="12" fill="#8a6fb0"/>
+</svg>
+{% endmacro %}
+
+{% macro render_island(order, uid) %}
+  {% if order == 1 %}{{ island_1(uid) }}
+  {% elif order == 2 %}{{ island_2(uid) }}
+  {% elif order == 3 %}{{ island_3(uid) }}
+  {% elif order == 4 %}{{ island_4(uid) }}
+  {% elif order == 5 %}{{ island_5(uid) }}
+  {% elif order == 6 %}{{ island_6(uid) }}
+  {% else %}{{ render_generic_island(uid) }}
+  {% endif %}
+{% endmacro %}

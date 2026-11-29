@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Manage Worlds — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">🗺 Manage Worlds</div>
+  <a href="{{ url_for('admin.world_new') }}" class="btn btn-primary">+ New World</a>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>#</th><th>Name</th><th>Topic</th><th>Boss</th><th>Published</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for w in worlds %}
+      <tr>
+        <td>{{ w.order_index }}</td>
+        <td>{{ w.name }}</td>
+        <td>{{ w.topic }}</td>
+        <td>{{ w.boss_name or '—' }}</td>
+        <td><span class="pill {{ 'pill-easy' if w.is_published else 'pill-locked' }}">{{ 'Yes' if w.is_published else 'No' }}</span></td>
+        <td>
+          <a href="{{ url_for('admin.world_edit', world_id=w.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+          <form method="POST" action="{{ url_for('admin.world_delete', world_id=w.id) }}" style="display:inline;" onsubmit="return confirm('Delete this world and all its content?');">
+            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty-state">No worlds yet — create one!</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

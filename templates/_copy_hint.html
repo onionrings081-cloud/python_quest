@@ -1,0 +1,99 @@
+{# Hint Potion helper (mission page + boss fights): while Russel's hint dialogue is on screen,
+   a small "COPY HINT" button sits under the dialogue box and copies the hint text.
+   Template-only: no static files needed. Other dialogues are untouched. #}
+<style>
+  .vn-text.vn-copyable { user-select: text !important; -webkit-user-select: text !important; cursor: text; }
+  #pqCopyHintBtn {
+    position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%);
+    z-index: 5; pointer-events: auto; cursor: pointer;
+    font-family: "Press Start 2P", monospace; font-size: 10px; line-height: 1;
+    color: var(--gold, #e8b93d); background: var(--bg-1-solid, #47331e);
+    border: 2px solid var(--border-strong, #e8b93d); padding: 6px 12px;
+    box-shadow: 3px 3px 0 var(--shadow-color, #140d08);
+  }
+  #pqCopyHintBtn:hover { background: var(--bg-2, #5c4128); }
+  #pqCopyHintBtn.done { color: #8fd16a; border-color: #8fd16a; }
+</style>
+<script>
+  (function () {
+    if (window.__pqCopyHint) return;
+    window.__pqCopyHint = true;
+
+    /* 1) Catch the hint text the server sends back (mission hints: "content", boss hints: "lines"). */
+    let hintText = "", seenActive = false;
+    const origFetch = window.fetch;
+    window.fetch = function (input, init) {
+      const p = origFetch.apply(this, arguments);
+      try {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (/\/hint(\/\d+)?\/?(\?.*)?$/.test(url)) {
+          p.then((res) => res.clone().json()).then((d) => {
+            const t = d && (d.content || (Array.isArray(d.lines) ? d.lines.join("\n") : ""));
+            if (t) { hintText = String(t); seenActive = false; }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+      return p;
+    };
+
+    /* 2) The copy button, shown only while the hint dialogue is open. */
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+      return new Promise((resolve, reject) => {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy") ? resolve() : reject(); } catch (e) { reject(e); }
+        ta.remove();
+      });
+    }
+    function getBtn(overlay) {
+      let btn = document.getElementById("pqCopyHintBtn");
+      if (btn) return btn;
+      const stage = overlay.querySelector(".vn-stage");
+      if (!stage) return null;
+      btn = document.createElement("button");
+      btn.type = "button"; btn.id = "pqCopyHintBtn"; btn.textContent = "COPY HINT"; btn.hidden = true;
+      btn.addEventListener("mousedown", (e) => e.preventDefault());   // keep focus off the button so Space/Enter still advance the dialogue
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        copyText(hintText).then(() => {
+          btn.textContent = "COPIED ✓"; btn.classList.add("done");
+          setTimeout(() => { btn.textContent = "COPY HINT"; btn.classList.remove("done"); }, 1500);
+        }).catch(() => { btn.textContent = "COPY FAILED"; setTimeout(() => { btn.textContent = "COPY HINT"; }, 1500); });
+      });
+      stage.appendChild(btn);
+      return btn;
+    }
+    setInterval(() => {
+      const overlay = document.getElementById("vnOverlay");
+      const active = !!(overlay && overlay.classList.contains("active"));
+      if (active && hintText) {
+        seenActive = true;
+        const btn = getBtn(overlay);
+        if (btn) btn.hidden = false;
+      } else if (!active && seenActive) {   // hint dialogue finished/skipped
+        seenActive = false; hintText = "";
+        const btn = document.getElementById("pqCopyHintBtn");
+        if (btn) btn.hidden = true;
+      }
+    }, 150);
+
+    /* 3) Dragging to highlight Russel's text (extra) must not count as "click to continue". */
+    const inBox = (e) => e.target && e.target.closest && e.target.closest("#vnBox");
+    const mark = (e) => {
+      if (!inBox(e)) return;
+      const tag = document.getElementById("vnNametag"), txt = document.getElementById("vnText");
+      if (!tag || !txt) return;
+      txt.classList.toggle("vn-copyable", tag.textContent.trim().indexOf("Russel") === 0);
+    };
+    ["pointerdown", "mousedown", "touchstart"].forEach((n) => document.addEventListener(n, mark, true));
+    document.addEventListener("click", (e) => {
+      if (!inBox(e)) return;
+      const txt = document.getElementById("vnText"), sel = window.getSelection && window.getSelection();
+      if (txt && txt.classList.contains("vn-copyable") && sel && !sel.isCollapsed && txt.contains(sel.anchorNode)) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  })();
+</script>

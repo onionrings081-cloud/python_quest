@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Quiz Results — Python Quest{% endblock %}
+{% block content %}
+{% if quiz.world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+<div class="scene-page {{ quiz.world.slug }}-page">
+{% endif %}
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Quiz Results: {{ quiz.title }}</div>
+    <div class="topbar-sub">You scored {{ score_percent }}%</div>
+  </div>
+  <div class="flex" style="gap:10px;">
+    <a href="{{ url_for('student.quiz_take', quiz_id=quiz.id) }}" class="btn btn-ghost">🔄 Retake (new questions)</a>
+    <a href="{{ url_for('student.world_detail', slug=quiz.world.slug) }}" class="btn btn-primary">Continue →</a>
+  </div>
+</div>
+
+{% if quiz.lesson_id and quiz.world.mission_mode %}
+{% set stars = 3 if score_percent >= 90 else (2 if score_percent >= 80 else (1 if score_percent >= 70 else 0)) %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/mission-quest.css') }}">
+<div class="quest-result {{ 'clear' if stars else 'fail' }}">
+  <div class="quest-stars">{% for i in range(3) %}{{ '★' if i < stars else '☆' }}{% endfor %}</div>
+  <div class="quest-result-title">{{ 'MISSION CLEAR!' if stars else 'MISSION FAILED' }}</div>
+  <div class="quest-result-sub">
+    {% if stars == 3 %}A flawless strike on the boss!
+    {% elif stars %}Solid hit! Retake for new questions to chase 3 stars.
+    {% else %}The boss laughs at you. You need 70% to clear it, so retake the quiz. You get new questions each time!{% endif %}
+  </div>
+</div>
+{% endif %}
+<div class="grid grid-3 mb-24">
+  <div class="card stat-tile"><span class="label">Score</span><span class="value">{{ score_percent }}%</span></div>
+  <div class="card stat-tile"><span class="label">Correct</span><span class="value">{{ correct }}/{{ total }}</span></div>
+  <div class="card stat-tile"><span class="label">XP Earned</span><span class="value">+{{ xp_earned }}</span></div>
+</div>
+
+{% if newly_earned %}
+<div class="card mb-24" style="border-color: var(--gold);">
+  <h4>🏆 Achievement Unlocked!</h4>
+  {% for a in newly_earned %}<p>{{ a.name }} — {{ a.description }}</p>{% endfor %}
+</div>
+{% endif %}
+
+{% for item in review %}
+<div class="card mb-16" style="{{ 'border-color: var(--success)' if item.is_correct else 'border-color: var(--danger)' }}">
+  <h4>{{ item.question.prompt }}</h4>
+  <p>Your answer: <strong>{{ item.your_answer }}</strong> {{ '✅' if item.is_correct else '❌' }}</p>
+  {% if not item.is_correct %}<p>Correct answer: <strong>{{ item.question.correct_answer }}</strong></p>{% endif %}
+  {% if item.question.explanation %}<p class="text-muted">{{ item.question.explanation }}</p>{% endif %}
+</div>
+{% endfor %}
+{% if quiz.world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+</div>
+{% endif %}
+{% if md_pack %}{% include "student/_mission_dialogue.html" %}{% endif %}
+{% endblock %}

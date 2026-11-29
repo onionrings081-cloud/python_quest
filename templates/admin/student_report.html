@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Report: {{ student.full_name }} — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">📄 Student Report: {{ student.full_name }}</div>
+  <button class="btn btn-ghost" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+
+<div class="card mb-24">
+  <div class="grid grid-4">
+    <div class="stat-tile"><span class="label">Level</span><span class="value">{{ student.profile.level }}</span></div>
+    <div class="stat-tile"><span class="label">Total XP</span><span class="value">{{ student.profile.total_xp }}</span></div>
+    <div class="stat-tile"><span class="label">Quizzes Completed</span><span class="value">{{ student.profile.quizzes_completed }}</span></div>
+    <div class="stat-tile"><span class="label">Challenges Solved</span><span class="value">{{ student.profile.challenges_solved }}</span></div>
+  </div>
+</div>
+
+<div class="card mb-24">
+  <h4>Topic Performancep</h4>
+  {% for t in topic_breakdown %}
+    <div class="flex-between mt-16"><span>{{ t.topic.title() }}</span><span>{{ t.percent }}%</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:{{ t.percent }}%"></div></div>
+  {% else %}
+    <p class="text-muted">No performance data yet.</p>
+  {% endfor %}
+</div>
+
+<div class="card mb-24">
+  <h4>Recommended Next Lesson</h4>
+  <p><strong>{{ recommendation.topic.title() }}</strong> — {{ recommendation.message }}</p>
+</div>
+
+<div class="card">
+  <h4>Achievements</h4>
+  {% for sa in achievements %}
+    <span class="badge">🏅 {{ sa.achievement.name }}</span>
+  {% else %}
+    <p class="text-muted">No achievements earned yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

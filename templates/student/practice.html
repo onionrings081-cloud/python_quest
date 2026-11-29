@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}Practice — Python Quest{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/boss_fight.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}">
+
+<style>
+  .pq-rp { margin-bottom: 14px; }
+  .pq-rp-body { padding: 14px 16px; }
+  .pq-rp-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .pq-rp-levels { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pq-rp-lvl { font: inherit; font-size: 13px; padding: 7px 12px; cursor: pointer; color: inherit;
+               background: rgba(255,255,255,.05); border: 2px solid var(--border, rgba(255,255,255,.18)); }
+  .pq-rp-lvl:hover { background: rgba(255,255,255,.12); }
+  .pq-rp-lvl.is-on { border-color: var(--gold, #f5c542); background: rgba(245,197,66,.16); }
+  .pq-rp-hint { margin: 10px 0 0; font-size: 13px; opacity: .8; }
+  .pq-rp-card { margin-top: 14px; padding: 14px; border: 2px solid var(--border, rgba(255,255,255,.18)); background: rgba(0,0,0,.25); }
+  .pq-rp-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .pq-rp-badge { font-size: 12px; padding: 3px 9px; border: 2px solid currentColor; text-transform: uppercase; letter-spacing: .04em; }
+  .pq-rp-badge.lvl-super_easy { color: #7fe39a; }
+  .pq-rp-badge.lvl-easy { color: #6fc3ff; }
+  .pq-rp-badge.lvl-mid { color: #ffc766; }
+  .pq-rp-badge.lvl-hard { color: #ff7a7a; }
+  .pq-rp-title { font-size: 18px; font-weight: 700; }
+  .pq-rp-sec { margin-top: 10px; }
+  .pq-rp-label { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; opacity: .7; margin-bottom: 3px; }
+  .pq-rp-text { white-space: pre-wrap; line-height: 1.55; }
+  .pq-rp-io { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 16px; }
+  .pq-rp-tip { margin: 12px 0 0; font-size: 13px; opacity: .8; }
+  .pq-rp-tip code { padding: 1px 5px; background: rgba(255,255,255,.1); }
+  .pq-rp-hintbox { margin-top: 12px; padding: 10px 12px; border-left: 4px solid var(--gold, #f5c542); background: rgba(245,197,66,.1); }
+  .pq-rp-samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+  .pq-rp-sample { border: 2px solid var(--border, rgba(255,255,255,.18)); padding: 8px 10px; background: rgba(0,0,0,.3); }
+  .pq-rp-sample b { display: block; font-size: 11px; letter-spacing: .06em; opacity: .75; margin-bottom: 3px; text-transform: uppercase; }
+  .pq-rp-sample pre, .pq-rp-fail pre { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .pq-rp-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .pq-rp-result { margin-top: 14px; padding: 12px; border: 2px solid var(--border, rgba(255,255,255,.18)); background: rgba(0,0,0,.3); }
+  .pq-rp-result.is-pass { border-color: var(--success, #4caf50); }
+  .pq-rp-result.is-fail { border-color: var(--danger, #e05252); }
+  .pq-rp-result-title { font-weight: 700; margin-bottom: 8px; }
+  .pq-rp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .pq-rp-chip { font-size: 12px; padding: 3px 8px; border: 2px solid currentColor; }
+  .pq-rp-chip.ok { color: #7fe39a; }
+  .pq-rp-chip.bad { color: #ff7a7a; }
+  .pq-rp-fail { margin-top: 8px; padding: 8px 10px; border-left: 4px solid var(--danger, #e05252); background: rgba(0,0,0,.3); font-size: 13px; }
+  .pq-rp-fail b { display: block; font-size: 11px; letter-spacing: .06em; opacity: .75; text-transform: uppercase; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="practice-page">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">⌨ Practice</div>
+      <div class="topbar-sub">A free Python compiler — write code, run it, and type your answers straight into the terminal. Nothing here is graded or saved.</div>
+    </div>
+    <a href="{{ url_for('student.dashboard') }}" class="btn btn-ghost">← Back</a>
+  </div>
+
+  <section class="bf-panel pq-rp" id="rpPanel" aria-label="Random practice problem">
+    <div class="bf-panel-head"><span>PRACTICE PROBLEMS</span><span class="bf-tab">random</span></div>
+    <div class="pq-rp-body">
+      <div class="pq-rp-controls">
+        <div class="pq-rp-levels" role="group" aria-label="Difficulty">
+          <button type="button" class="pq-rp-lvl is-on" data-level="any">Any</button>
+          {% for key in difficulty_order %}
+          <button type="button" class="pq-rp-lvl pq-lvl-{{ key }}" data-level="{{ key }}" title="{{ problem_counts[key] }} problems">{{ difficulty_labels[key] }}</button>
+          {% endfor %}
+        </div>
+        <button type="button" class="btn btn-primary" id="rpRandom">RANDOM PROBLEM</button>
+      </div>
+      <p class="pq-rp-hint" id="rpIntro">Pick a difficulty (or leave it on Any), press Random Problem, write your solution in the compiler below, then press Check My Answer. Nothing here is saved.</p>
+
+      <div class="pq-rp-card" id="rpCard" hidden>
+        <div class="pq-rp-card-head">
+          <span class="pq-rp-badge" id="rpBadge"></span>
+          <span class="pq-rp-title" id="rpTitle"></span>
+        </div>
+        <div class="pq-rp-sec">
+          <div class="pq-rp-label">What to do</div>
+          <div class="pq-rp-text" id="rpTask"></div>
+        </div>
+        <div class="pq-rp-io">
+          <div class="pq-rp-sec">
+            <div class="pq-rp-label">Input (what the user types)</div>
+            <div class="pq-rp-text" id="rpInput"></div>
+          </div>
+          <div class="pq-rp-sec">
+            <div class="pq-rp-label">Output (what you must print)</div>
+            <div class="pq-rp-text" id="rpOutput"></div>
+          </div>
+        </div>
+        <div class="pq-rp-samples" id="rpSamples"></div>
+        <p class="pq-rp-tip">Tip: use <code>input()</code> to read the input and <code>print()</code> to show your answer. Any way of solving it is fine as long as the answer is right.</p>
+        <div class="pq-rp-hintbox" id="rpHintBox" hidden>
+          <div class="pq-rp-label">Hint</div>
+          <div class="pq-rp-text" id="rpHintText"></div>
+        </div>
+        <div class="pq-rp-actions">
+          <button type="button" class="btn btn-primary" id="rpCheck">CHECK MY ANSWER</button>
+          <button type="button" class="btn btn-ghost" id="rpHint">Show hint</button>
+          <button type="button" class="btn btn-ghost" id="rpClose">Close problem</button>
+          <span class="bf-note" id="rpTestsNote"></span>
+        </div>
+        <div class="pq-rp-result" id="rpResult" hidden aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="practice-main">
+    <section class="bf-panel" aria-label="Compiler">
+      <div class="bf-panel-head"><span>⌨ COMPILER</span><span class="bf-tab">practice.py</span></div>
+      <div class="bf-editor-wrap">
+        <pre class="bf-gutter" id="gutter" aria-hidden="true">1</pre>
+        <div class="bf-code">
+          <pre class="bf-hl" id="hl" aria-hidden="true"></pre>
+          <textarea
+            class="bf-code-input"
+            id="code"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            wrap="off"
+            aria-label="Python code editor"
+            placeholder="# write your code here"
+            data-starter="print(&quot;Hello, Python Quest!&quot;)"
+          ></textarea>
+        </div>
+      </div>
+      <div class="bf-editor-foot">
+        <button type="button" class="btn btn-primary" id="btnRun">▶ RUN CODE</button>
+        <button type="button" class="btn btn-ghost" id="btnClear">↻ Reset</button>
+        <span class="bf-note">Ctrl + Enter to run · type your answers straight into the terminal</span>
+      </div>
+    </section>
+
+    <section class="bf-panel" aria-label="Terminal output">
+      <div class="bf-panel-head"><span>🖥 TERMINAL</span><span class="bf-term-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="bf-term" id="term" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const PRACTICE_START_URL = "{{ url_for('student.practice_start') }}";
+const PRACTICE_INPUT_URL = "{{ url_for('student.practice_input') }}";
+const PRACTICE_STOP_URL = "{{ url_for('student.practice_stop') }}";
+</script>
+<script src="{{ url_for('static', filename='js/practice.js') }}"></script>
+<script>
+(function () {
+  const RP_PROBLEM_URL = "{{ url_for('student.practice_problem') }}";
+  const RP_CHECK_URL = "{{ url_for('student.practice_check') }}";
+  const $ = (id) => document.getElementById(id);
+
+  const btnRandom = $("rpRandom"), btnCheck = $("rpCheck"), btnClose = $("rpClose");
+  const card = $("rpCard"), result = $("rpResult"), hint = $("rpIntro");
+  const btnHint = $("rpHint"), hintBox = $("rpHintBox");
+  const editor = $("code");
+
+  let level = "any";
+  let current = null;          // the problem the student is working on
+  const seen = [];             // ids already given this visit (so the button doesn't repeat)
+
+  const STARTER = "# Write your solution below\n";
+
+  document.querySelectorAll(".pq-rp-lvl").forEach((b) => {
+    b.addEventListener("click", () => {
+      level = b.dataset.level;
+      document.querySelectorAll(".pq-rp-lvl").forEach((x) => x.classList.toggle("is-on", x === b));
+    });
+  });
+
+  function setEditor(text) {
+    editor.value = text;
+    // let the compiler's own line numbers / highlighting refresh
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    editor.focus();
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function showProblem(p) {
+    current = p;
+    const badge = $("rpBadge");
+    badge.textContent = p.difficulty_label;
+    badge.className = "pq-rp-badge lvl-" + p.difficulty;
+    $("rpTitle").textContent = p.title;
+    $("rpTask").textContent = p.task;
+    $("rpInput").textContent = p.input_desc;
+    $("rpOutput").textContent = p.output_desc;
+    $("rpHintText").textContent = p.hint;
+    hintBox.hidden = true;
+    btnHint.textContent = "Show hint";
+    const box = $("rpSamples");
+    box.textContent = "";
+    p.samples.forEach((s, i) => {
+      const d = el("div", "pq-rp-sample");
+      d.appendChild(el("b", "", "Sample " + (i + 1) + " input"));
+      d.appendChild(el("pre", "", s.input === "" ? "(no input)" : s.input));
+      d.appendChild(el("b", "", "Expected output"));
+      d.appendChild(el("pre", "", s.output));
+      box.appendChild(d);
+    });
+    $("rpTestsNote").textContent = p.total_tests > p.samples.length
+      ? "Checked against " + p.total_tests + " tests (" + (p.total_tests - p.samples.length) + " hidden)"
+      : "Checked against " + p.total_tests + " test";
+    result.hidden = true;
+    result.textContent = "";
+    card.hidden = false;
+    hint.hidden = true;
+  }
+
+  btnRandom.addEventListener("click", async () => {
+    const cur = editor.value.trim();
+    const starter = (editor.dataset.starter || "").trim();
+    if (current && cur && cur !== STARTER.trim() && cur !== starter) {
+      if (!confirm("Get a new problem? Your current code in the compiler will be replaced.")) return;
+    }
+    btnRandom.disabled = true;
+    const old = btnRandom.textContent;
+    btnRandom.textContent = "LOADING...";
+    try {
+      const qs = new URLSearchParams({ difficulty: level, exclude: seen.join(",") });
+      const res = await fetch(RP_PROBLEM_URL + "?" + qs.toString(), { headers: { "Accept": "application/json" } });
+      const data = await res.json();
+      if (!data.ok) throw new Error("bad response");
+      if (data.cycle_reset) seen.length = 0;
+      seen.push(data.problem.id);
+      showProblem(data.problem);
+      setEditor(STARTER);
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (e) {
+      hint.hidden = false;
+      hint.textContent = "Couldn't load a problem. Please try again.";
+    } finally {
+      btnRandom.disabled = false;
+      btnRandom.textContent = old;
+    }
+  });
+
+  btnHint.addEventListener("click", () => {
+    hintBox.hidden = !hintBox.hidden;
+    btnHint.textContent = hintBox.hidden ? "Show hint" : "Hide hint";
+  });
+
+  btnClose.addEventListener("click", () => {
+    current = null;
+    card.hidden = true;
+    hint.hidden = false;
+    hint.textContent = "Pick a difficulty (or leave it on Any), press Random Problem, write your solution in the compiler below, then press Check My Answer. Nothing here is saved.";
+  });
+
+  function renderResult(data) {
+    result.textContent = "";
+    result.hidden = false;
+    result.className = "pq-rp-result";
+    if (!data.ok) {
+      result.classList.add("is-fail");
+      result.appendChild(el("div", "pq-rp-result-title", data.error || "Something went wrong."));
+      return;
+    }
+    result.classList.add(data.all_passed ? "is-pass" : "is-fail");
+    result.appendChild(el("div", "pq-rp-result-title",
+      data.all_passed
+        ? "Correct! All " + data.total + " tests passed."
+        : data.passed + " of " + data.total + " tests passed. Not yet, keep trying."));
+    const chips = el("div", "pq-rp-chips");
+    data.tests.forEach((t) => {
+      chips.appendChild(el("span", "pq-rp-chip " + (t.passed ? "ok" : "bad"),
+        (t.hidden ? "Hidden " : "Sample ") + t.n + (t.passed ? ": pass" : ": fail")));
+    });
+    result.appendChild(chips);
+
+    data.tests.filter((t) => !t.passed).slice(0, 3).forEach((t) => {
+      const f = el("div", "pq-rp-fail");
+      if (t.hidden) {
+        f.appendChild(el("b", "", "Hidden test " + t.n + " failed"));
+        f.appendChild(el("pre", "", t.error ? t.error : "Your output didn't match on a case we don't show. Think about edge cases (zero, negative numbers, single items, repeated values)."));
+      } else {
+        f.appendChild(el("b", "", "Sample " + t.n + " failed"));
+        f.appendChild(el("b", "", "Input"));
+        f.appendChild(el("pre", "", t.input === "" ? "(no input)" : t.input));
+        f.appendChild(el("b", "", "Expected"));
+        f.appendChild(el("pre", "", t.expected));
+        f.appendChild(el("b", "", t.error ? "Error" : "Your output"));
+        f.appendChild(el("pre", "", t.error ? t.error : (t.actual === "" ? "(nothing printed)" : t.actual)));
+      }
+      result.appendChild(f);
+    });
+  }
+
+  btnCheck.addEventListener("click", async () => {
+    if (!current) return;
+    btnCheck.disabled = true;
+    const old = btnCheck.textContent;
+    btnCheck.textContent = "CHECKING...";
+    try {
+      const body = new URLSearchParams({ problem_id: current.id, code: editor.value });
+      const res = await fetch(RP_CHECK_URL, { method: "POST", body, headers: { "Accept": "application/json" } });
+      renderResult(await res.json());
+    } catch (e) {
+      renderResult({ ok: false, error: "Couldn't reach the server. Please try again." });
+    } finally {
+      btnCheck.disabled = false;
+      btnCheck.textContent = old;
+      result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+})();
+</script>
+
+{% endblock %}

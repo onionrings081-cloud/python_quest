@@ -1,0 +1,264 @@
+/* =========================================================
+   Python Quest — Dialogue / Cutscene System
+   Visual-novel style character dialogue overlay.
+   Reuses the game's existing CSS variables (see style.css)
+   so it matches whichever theme (dark/light) is active.
+   ========================================================= */
+
+.vn-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(10, 7, 4, 0.55);
+  backdrop-filter: blur(2px);
+  font-family: "VT323", "Courier New", monospace;
+}
+.vn-overlay.active { display: flex; }
+
+.vn-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1100px;
+  height: 100%;
+  max-height: 720px;
+  margin: 0 auto;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* ---- Portraits ---- */
+.vn-portrait {
+  position: absolute;
+  bottom: 296px;
+  width: clamp(160px, 22vw, 280px);
+  filter: drop-shadow(6px 8px 0 var(--shadow-color, #140d08));
+  opacity: 0.45;
+  transform: translateY(10px) scale(0.97);
+  transition: opacity 0.25s ease, transform 0.25s ease, filter 0.25s ease;
+}
+.vn-portrait img { width: 100%; display: block; image-rendering: auto; }
+
+.vn-portrait-left  { left: clamp(8px, 4vw, 60px); }
+.vn-portrait-right { right: clamp(8px, 4vw, 60px); }
+
+.vn-portrait.speaking {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: drop-shadow(8px 10px 0 var(--shadow-color, #140d08))
+          drop-shadow(0 0 22px var(--border-strong, #e8b93d));
+}
+
+/* Hidden while a choice menu is on screen, so a tall list of options never
+   has to fight the character art for space. */
+.vn-portrait.menu-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- Dialogue Box ----
+   Fixed min-height + flex column so the box is the SAME size whether it's
+   showing a line of text or the question-picker list — nothing shifts or
+   jumps as you click through the conversation. */
+.vn-box {
+  pointer-events: auto;
+  position: relative;
+  width: 100%;
+  min-height: 260px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.03), transparent 40%),
+    var(--bg-glass, rgba(58,41,26,0.97));
+  border: 3px solid var(--border, #97693a);
+  border-top-color: var(--border-strong, #e8b93d);
+  border-left-color: var(--bevel-light, #b98a4f);
+  border-bottom-color: var(--bevel-dark, #1c130b);
+  border-right-color: var(--bevel-dark, #1c130b);
+  box-shadow: var(--shadow, 6px 6px 0 #140d08), 0 0 26px rgba(232,185,61,0.12), inset 0 0 0 1px rgba(255,255,255,0.05);
+  padding: 22px 28px 26px;
+  cursor: pointer;
+  user-select: none;
+  clip-path: polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px);
+}
+.vn-box::before {
+  content: "";
+  position: absolute; top: -3px; left: 16px; right: 16px; height: 3px;
+  background: linear-gradient(90deg, var(--gold, #e8b93d), var(--accent-2, #7a9b4a) 55%, transparent 95%);
+  background-size: 220% 100%;
+  opacity: .95;
+  animation: vn-border-sweep 3.4s linear infinite;
+}
+@keyframes vn-border-sweep {
+  0%   { background-position: 0% 0; }
+  100% { background-position: 220% 0; }
+}
+
+.vn-nametag {
+  display: inline-block;
+  flex-shrink: 0;
+  font-family: "Press Start 2P", monospace;
+  font-size: 12px;
+  color: var(--bg-0, #241a10);
+  background: var(--border-strong, #e8b93d);
+  border: 2px solid var(--bevel-dark, #1c130b);
+  padding: 6px 14px;
+  margin: -22px 0 14px;
+  box-shadow: 3px 3px 0 var(--shadow-color, #140d08), 0 0 10px rgba(232,185,61,0.4);
+  clip-path: polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+}
+.vn-nametag.side-right { align-self: flex-end; margin: -22px 0 14px; }
+
+.vn-text {
+  font-size: 22px;
+  line-height: 1.5;
+  color: var(--text-0, #f4e4c1);
+  min-height: 66px;
+  flex-shrink: 0;
+  clear: both;
+  white-space: pre-wrap;
+}
+/* Hint lines can be highlighted and copied (the rest of the box stays non-selectable). */
+.vn-text.vn-copyable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+.vn-text .vn-cursor {
+  display: inline-block;
+  width: 10px;
+  animation: vn-blink 0.8s steps(1) infinite;
+  color: var(--gold, #e8b93d);
+}
+@keyframes vn-blink { 50% { opacity: 0; } }
+
+.vn-continue {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  color: var(--gold, #e8b93d);
+  animation: vn-bounce 1s infinite;
+}
+@keyframes vn-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* ---- Choice / Q&A menu buttons ---- */
+.vn-choices {
+  display: none;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.vn-choice-btn {
+  font-family: "VT323", "Courier New", monospace;
+  font-size: 19px;
+  text-align: left;
+  color: var(--text-0, #f4e4c1);
+  background: var(--bg-1-solid, #47331e);
+  border: 2px solid var(--border, #97693a);
+  border-top-color: var(--bevel-light, #b98a4f);
+  border-left-color: var(--bevel-light, #b98a4f);
+  border-bottom-color: var(--bevel-dark, #1c130b);
+  border-right-color: var(--bevel-dark, #1c130b);
+  padding: 11px 16px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease, box-shadow .15s ease;
+}
+.vn-choice-btn::before { content: "▸ "; color: var(--gold, #e8b93d); }
+.vn-choice-btn::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.3) 45%, rgba(255,255,255,.3) 55%, transparent 70%);
+  background-size: 250% 100%; background-position: -160% 0;
+  pointer-events: none;
+}
+.vn-choice-btn:hover {
+  background: var(--bg-2, #5c4128);
+  color: var(--gold, #e8b93d);
+  transform: translateX(4px);
+  box-shadow: 0 0 12px rgba(232,185,61,0.25), 3px 3px 0 var(--shadow-color, #140d08);
+  border-color: var(--border-strong, #e8b93d);
+}
+.vn-choice-btn:hover::after { animation: vn-choice-shimmer .7s ease; }
+@keyframes vn-choice-shimmer {
+  from { background-position: -160% 0; }
+  to   { background-position: 260% 0; }
+}
+.vn-choice-btn.vn-choice-leave {
+  margin-top: 4px;
+  color: var(--text-2, #a68a61);
+  border-color: var(--border, #97693a);
+}
+.vn-choice-btn.vn-choice-leave::before { content: "✕ "; color: var(--danger, #a8402e); }
+.vn-choice-btn.vn-choice-leave:hover { color: var(--danger, #a8402e); }
+
+.vn-skip {
+  align-self: flex-end;
+  flex-shrink: 0;
+  margin: 0 0 10px;
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  color: var(--text-1, #d3b78c);
+  background: var(--bg-1-solid, #47331e);
+  border: 2px solid var(--border, #97693a);
+  padding: 6px 10px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.vn-skip:hover { color: var(--gold, #e8b93d); border-color: var(--border-strong, #e8b93d); }
+
+/* Small "talk again" launcher button used on the world map */
+.vn-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .vn-box { min-height: 220px; padding: 18px 18px 20px; }
+  .vn-portrait { bottom: 254px; width: clamp(110px, 30vw, 190px); }
+  .vn-text { font-size: 18px; }
+}
+
+/* ---------------------------------------------------------
+   PIXEL PURITY PASS — dialogue overlay
+   Blur is the least pixel-art thing possible: swapped for a
+   50% checker stipple, which is how an actual 8/16-bit game
+   dims the screen behind a text box.
+   --------------------------------------------------------- */
+.vn-overlay {
+  backdrop-filter: none;
+  background-color: rgba(8, 14, 11, 0.62);
+  background-image: repeating-conic-gradient(rgba(0,0,0,0.42) 0% 25%, transparent 0% 50%);
+  background-size: calc(var(--px, 3px) * 2) calc(var(--px, 3px) * 2);
+  image-rendering: pixelated;
+}
+.vn-portrait { image-rendering: pixelated; }
+
+
+/* ---- Shop page only (overlay gets .vn-shop from shop.html) ----
+   Dialogue box sits a bit higher, and the vendor portrait is the
+   Angel + Elaiza duo image, so it is a little wider than a solo portrait. */
+.vn-overlay.vn-shop .vn-box { margin-bottom: 64px; }
+.vn-overlay.vn-shop .vn-portrait { bottom: 336px; }
+.vn-overlay.vn-shop .vn-portrait-left { width: clamp(200px, 26vw, 300px); }
+@media (max-width: 720px) {
+  .vn-overlay.vn-shop .vn-box { margin-bottom: 64px; }
+  .vn-overlay.vn-shop .vn-portrait { bottom: 294px; }
+  .vn-overlay.vn-shop .vn-portrait-left { width: clamp(150px, 42vw, 230px); }
+}

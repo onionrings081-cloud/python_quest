@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} — Python Quest{% endblock %}
+{% block content %}
+{% if lesson.world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+<div class="scene-page {{ lesson.world.slug }}-page">
+{% endif %}
+<div class="topbar">
+  <div>
+    <div class="topbar-title">{{ lesson.title }}</div>
+    <div class="topbar-sub">{{ lesson.world.name }}</div>
+  </div>
+  <div class="flex" style="gap:10px;">
+    {% if md_pack %}<button type="button" class="btn btn-ghost vn-launch-btn" onclick="window.pqMdIntro && window.pqMdIntro.play(true)">📜 Replay Dialogue</button>{% endif %}
+    <a href="{{ url_for('student.world_detail', slug=lesson.world.slug) }}" class="btn btn-ghost">← Back to {{ lesson.world.name }}</a>
+  </div>
+</div>
+
+{% if md_pack and mission_state %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/mission-quest.css') }}">
+<div class="quest-banner mb-24">
+  <div class="quest-banner-title">⚔ QUEST {{ mission_state.number }} OF {{ mission_total }}</div>
+  <ul class="quest-objectives">
+    <li class="{{ 'done' if is_done }}">📜 Read the mission scroll below</li>
+    {% if mission_state.exercise %}
+    <li class="{{ 'done' if mission_state.exercise_passed }}">💻 Solve the code exercise to strike the boss</li>
+    {% else %}
+    <li class="{{ 'done' if mission_state.quiz_passed }}">📝 Pass the trial quiz (70% or more) to strike the boss</li>
+    {% endif %}
+  </ul>
+  <div class="quest-rewards">Rewards: +{{ lesson.xp_reward }} XP for reading · loot from the {{ 'exercise' if mission_state.exercise else 'quiz' }} · {{ md_pack.boss_name }} loses HP</div>
+</div>
+{% endif %}
+<div class="card mb-24 lesson-reading">
+  {{ explanation_html|safe }}
+</div>
+
+{% if lesson.code_example %}
+<div class="card mb-24">
+  <h3>Code Example</h3>
+  <pre class="code-editor" style="min-height:auto;">{{ lesson.code_example }}</pre>
+  {% if lesson.expected_output %}
+    <h4 class="mt-16">Expected Output</h4>
+    <pre class="code-editor" style="min-height:auto;">{{ lesson.expected_output }}</pre>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if lesson.mini_challenge %}
+<div class="card mb-24">
+  <h3>🎯 Mini Challenge</h3>
+  <p>{{ lesson.mini_challenge }}</p>
+</div>
+{% endif %}
+
+<div class="card flex-between">
+  <div>
+    <strong>+{{ lesson.xp_reward }} XP</strong> for completing this lesson
+  </div>
+  {% if is_done %}
+    <span class="pill pill-easy">✓ Completed</span>
+  {% else %}
+    <form method="POST" action="{{ url_for('student.lesson_complete', lesson_id=lesson.id) }}">
+      <button class="btn btn-primary" type="submit">Mark as Complete</button>
+    </form>
+  {% endif %}
+</div>
+{% if lesson.world.slug in ['variables-village', 'numeric-village', 'string-village', 'boolean-village', 'function-scope-village', 'loops-sequence-village', 'dictionaries-sets-village', 'classes-object-village', 'oop-village'] %}
+</div>
+{% endif %}
+{% if md_pack %}{% include "student/_mission_dialogue.html" %}{% endif %}
+{% endblock %}

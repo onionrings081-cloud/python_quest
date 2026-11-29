@@ -1,0 +1,332 @@
+3|Dashboard
+4|Mapa ng Mundo
+5|Pagsasanay
+6|Tindahan
+7|Leaderboard
+8|Analytics
+19|Pangunahin
+20|Account
+21|Profile
+22|Mga Abiso
+23|Mga Setting
+24|I-toggle ang background music
+25|Mag-logout
+27|Python Quest — Matuto ng Python. Tapusin ang mga Hamon. Maging Coder.
+28|Mag-login
+29|Simulan ang Iyong Quest
+30|Pag-aaral ng Python na parang RPG
+31|Matuto ng Python. Tapusin ang mga Hamon. Maging Coder.
+32|Isang learning platform na parang RPG kung saan bawat aralin ay isang hakbang papasok sa mundo, bawat quiz ay isang laban, at bawat boss na matatalo mo ay isang konsepto ng Python na tunay mong nasanay.
+44|Mga Mundong Tutuklasin
+45|Tunay na Pagpapatakbo ng Python
+46|XP na Kikitain
+47|Paano Gumagana ang Python Quest
+48|Isang kumpletong learning loop, ginawang laro mula sa una mong linya ng code hanggang sa huling laban sa boss.
+49|Matuto
+50|Maiikli at beginner-friendly na aralin na may totoong halimbawa ng code para sa bawat paksa ng Python.
+51|Mag-code
+52|Lutasin ang mga totoong coding challenge sa ligtas na sandbox na pinapatakbo ang Python mo laban sa totoong test case.
+53|Mag-level Up
+54|Kumita ng XP at coins, i-level up ang karakter mo, at mag-unlock ng mga bagong mundo habang pinagkakadalubhasaan mo ang mga konsepto.
+55|Talunin ang mga Boss
+56|Bawat mundo ay nagtatapos sa laban sa boss — isang hanay ng mas mahihirap na hamon na nagpapatunay ng tunay na husay.
+57|Ang Learning Roadmap
+58|Magpatuloy sa buong kurikulum ng Python, mundo kada mundo.
+59|Yugto 01
+62|Pagsanayan ang mga variable, data type, at user input.
+63|Yugto 02
+66|Lupigin ang mga conditional at loop, tapos talunin ang Loop Monster.
+67|Yugto 03
+70|Bumuo ng totoong programa gamit ang mga list at reusable na function.
+71|Yugto 04
+74|Mag-level up sa mga dictionary at object-oriented programming.
+75|Yugto 05
+77|Hasain ang pakiramdam mo sa paghahanap ng totoong mga bug.
+78|Huling Yugto
+80|Patunayan ang buong husay sa pinakamataas na hamon.
+81|Handa ka na bang simulan ang quest mo?
+82|Gumawa ng libreng account at magsimulang kumita ng XP sa loob ng ilang minuto.
+83|© 2026 Python Quest. Ginawa para sa mga mag-aaral, ng mga mag-aaral.
+85|Bumalik sa Ligtas na Lugar
+86|Nakalimutang Password — Python Quest
+87|I-reset ang Password Mo
+88|Ilagay ang email ng account mo at padadalhan ka namin ng mga tagubilin sa pag-reset.
+89|Email
+90|Ipadala ang Reset Link
+91|← Bumalik sa login
+92|Login — Python Quest
+93|Kumusta, Sundalo!!
+94|Mag-login para ipagpatuloy ang quest mo.
+95|Username o Email
+96|Password
+97|Nakalimutan ang password?
+98|Wala ka pang account?
+99|Simulan ang quest mo
+100|← Bumalik sa home
+101|Mag-register — Python Quest
+102|Mag-sign Up
+103|Gawin ang Iyong Karakter
+104|Simulan ang Python adventure mo ngayon.
+105|Buong Pangalan
+106|Nayon
+107|Piliin ang nayon mo
+108|Username
+109|Kumpirmahin ang Password
+110|May account ka na ba?
+111|I-verify ang Email — Python Quest
+112|2-Step Verification
+113|Tingnan ang Gmail Mo
+114|Ilagay ang 6-digit na OTP code na ipinadala namin sa
+115|OTP Code
+116|I-verify at Simulan ang Quest Mo
+117|Ipadala Ulit ang OTP
+118|Maling email?
+119|Bumalik sa sign up
+120|I-on ang JavaScript para makapaglaro ng Daily Quiz.
+121|Kinita mula sa quiz ngayong araw
+122|Progreso ng quiz
+123|Analytics ng Progreso
+124|Ang husay mo sa bawat sulok ng Python Core
+125|Karaniwang Mastery
+126|Mga Paksang Sinusubaybayan
+127|Kamakailang Code na Pumasa
+128|Karaniwan sa Quiz
+129|Inirerekomendang Susunod na Hakbang
+130|Magsanay Ngayon
+131|mastery
+132|Performance sa Bawat Paksa
+133|Wala pang datos. Kumuha ng quiz o lutasin ang isang challenge para mapunan ang chart na ito.
+134|Mga Kamakailang Coding Submission
+135|Resulta
+136|Mga Test
+137|Kailan
+138|Wala pang submission.
+139|Mga Kamakailang Pagtatangka sa Quiz
+140|Score
+141|Tama
+142|Wala pang pagtatangka sa quiz.
+145|· Natalo na — walang gantimpala sa mga replay
+146|💬 I-replay ang Intro
+147|← Umatras
+148|HINT POTION
+149|LIFE POTION
+150|📖 HAKBANG-HAKBANG
+151|⌨ COMPILER
+153|▶ PATAKBUHIN ANG CODE
+154|Ctrl + Enter · ang maling takbo ay may gastos na 1 ♥
+155|🖥 TERMINAL
+156|NAUBUSAN KA NA NG PUSO
+157|Lumalapit si Spoiler. Hindi ka makakalaban nang walang puso.
+158|NATALO ANG BOSS!
+167|🏘 Bumalik sa Nayon
+168|↻ Lumaban Ulit
+169|Arena ng laban
+170|Bibigyan ka ni Russel ng hint para sa kasalukuyang hakbang
+171|Hint Potion
+172|Ibabalik ni Mike the Great ang lahat ng puso mo
+173|Life Potion
+174|Ang mga coins mo
+175|Hakbang-hakbang
+176|Compiler
+177|Python code editor
+178|# isulat ang code mo dito
+179|Output ng terminal
+183|Mas lumuluwag ang pulupot ng serpent. Hindi ka makakalaban nang walang puso.
+191|HAMON NG BOSS
+192|← Bumalik
+193|📖 GAWAIN
+194|Ano ang gagawin
+195|I-type ang buong code sa compiler, pindutin ang
+196|para subukan, tapos
+197|✔ Suriin ang mga Test
+198|. Kapag pumasa ang bawat test, pindutin ang
+199|🚀 I-submit
+200|Mga Test Case
+201|Input:
+202|Inaasahan:
+203|💡 Mga Hint
+204|Gamitin ang Libreng Token
+205|🛒 Bisitahin ang Tindahan
+206|para sa dagdag na Hint Potion.
+208|↻ I-reset
+209|Ctrl + Enter para patakbuhin
+210|Ehersisyo
+214|Lumalapit si Initra. Hindi ka makakalaban nang walang puso.
+225|Maligayang pagbabalik,
+226|Streak
+227|Kinukubkob pa rin ang Python Core. Ipagpatuloy kung saan ka huminto.
+228|Ipagpatuloy ang Quest
+229|Coins
+230|Mga Mission Ngayon
+231|Wala pang naka-configure na mission.
+232|Inirerekomendang Quest
+233|Wala pang anunsyo.
+237|Lumalapit si Aethryn. Hindi ka makakalaban nang walang puso.
+251|Lumalapit si Namespace. Hindi ka makakalaban nang walang puso.
+256|Matatagpuan ang tapang sa mga hindi inaasahang lugar.
+257|Maling shift
+258|Dapat integer ang shift sa pagitan ng 1 at 25.
+259|Makipagkumpitensya para sa pinakamataas na puwesto!
+260|Ang Ranggo Mo
+261|Ikaw
+262|Ang mga Ranggo
+263|Manlalaro
+264|Level
+265|Wala pang manlalaro. Maging una!
+266|📜 I-replay ang Dialogue
+267|📜 Basahin ang mission scroll sa ibaba
+268|💻 Lutasin ang code exercise para tamaan ang boss
+269|📝 Pumasa sa trial quiz (70% o higit pa) para tamaan ang boss
+270|Halimbawa ng Code
+271|Inaasahang Output
+272|🎯 Mini Challenge
+273|sa pagtapos ng araling ito
+274|✓ Tapos Na
+275|Markahang Tapos Na
+279|Lumalapit si Iterax. Hindi ka makakalaban nang walang puso.
+286|🔔 Mga Abiso
+287|Wala pang abiso. Mag-level up, mag-unlock ng mga achievement, at talunin ang mga boss para makakita ng aktibidad dito.
+291|Lumalapit ang lamig. Hindi ka makakalaban nang walang puso.
+300|Lumalapit si Polymorra. Hindi ka makakalaban nang walang puso.
+314|⌨ Pagsasanay
+315|Isang libreng Python compiler — magsulat ng code, patakbuhin ito, at i-type ang mga sagot mo diretso sa terminal. Walang ginagrado o sine-save dito.
+317|Ctrl + Enter para patakbuhin · i-type ang mga sagot mo diretso sa terminal
+318|🎮 Aking Profile
+319|🛡 Ranggo:
+320|Kabuuang XP
+321|Mga Boss na Natalo
+322|Mga Achievement
+323|Coding Stats
+324|Mga Challenge na Nalutas:
+325|Mga Challenge na Bumagsak:
+326|Success Rate:
+327|Mga Quiz na Natapos:
+328|Mastery sa Bawat Paksa
+329|Kumpletuhin ang mga quiz at challenge para makita ang breakdown ng mastery mo.
+330|🏆 Mga Achievement
+331|Wala ka pang achievement — kumita ka ng ilan!
+332|🛡 Ebolusyon ng Bayani
+333|Nag-a-upgrade ang itsura mo kada 10 level. Kapag na-unlock mo na ang isang bayani, maaari mo itong piliin kahit lampas ka na sa level nito.
+334|NGAYON
+335|Gamitin ang bayaning ito
+336|✏️ I-edit ang Profile
+337|Username: 3–30 karakter, letra, numero, tuldok, gitling, o underscore. Ito ang gagamitin mo sa pag-login, kaya tandaan ang bago.
+338|I-save ang mga Pagbabago
+339|🔒 Palitan ang Password
+340|Kasalukuyang Password
+341|Bagong Password
+342|Kumpirmahin ang Bagong Password
+343|Palitan ang Password
+344|Ginagamit na Bayani
+345|Naka-lock
+347|Isumite ang Quiz
+348|I-type ang sagot mo
+349|🔄 Ulitin (mga bagong tanong)
+350|Magpatuloy →
+351|Perpektong tama sa boss!
+352|Solidong tama! Ulitin para sa mga bagong tanong at habulin ang 3 bituin.
+353|Pinagtatawanan ka ng boss. Kailangan mo ng 70% para malampasan ito, kaya ulitin ang quiz. May bago kang mga tanong sa bawat pagkakataon!
+354|XP na Nakuha
+355|🏆 Na-unlock ang Achievement!
+356|Sagot mo:
+357|Tamang sagot:
+358|🛒 ANG PUWESTO NG MANGANGALAKAL
+359|Gamitin nang matalino ang mga coins mo, adventurer.
+360|💬 Kausapin sina Angel at Elaiza
+361|Ang mga Coins Mo
+362|Bumili
+363|🎒 Ang Inventory Mo
+364|Mga Hint Token
+368|Mas lumuluwag ang pulupot ng mga kable. Hindi ka makakalaban nang walang puso.
+375|← Mapa ng Mundo
+376|Sugatan at nasukol na ito. Oras na para sa huling laban!
+377|Bawat mission na matapos mo ay nagpapahina sa buhay nito. Simulan ang quest mo!
+378|🗺 Mga Mission
+379|✓ Tapos
+380|🔒 Naka-lock
+381|Naka-unlock
+382|(kailangan ng 70% para pumasa)
+383|Tapos na ang lahat ng mission! Naghihintay ang serpent sa lungga nito. I-print ang Report Card para maibalik ang kaayusan sa nayon.
+384|⚔ Pumasok sa Laban sa Boss
+385|Tapos na ang lahat ng mission! Naghihintay si Glacius sa nagyelong lungga nito. Buuin ang Bill Splitter para tunawin ang mga numero ng nayon at tunawin ang Equation Serpent.
+386|Tapos na ang lahat ng mission! Naghihintay ang String Splicer sa lungga nito. Buuin ang Employee Profile Generator para maibalik ang kaayusan sa mga salita ng nayon.
+387|Tapos na ang lahat ng mission! Nakapulupot si Paradox sa Logic Gateway. Tapusin ang access-control script ng tarangkahan para patahimikin ito magpakailanman.
+388|Tapos na ang lahat ng mission! Nakapulupot si Namespace sa kabila ng Logic Gateway, naglalabas ng mga dice na wala nang kontrol. Buuin ang Caesar cipher para isara ang bawat scope laban dito magpakailanman.
+389|Tapos na ang lahat ng mission! Nakapulupot si Iterax sa dakilang cogwheel spire, at inuulit ng tatlo nitong ulo ang parehong utos magpakailanman. Buuin ang Pin Extractor para putulin ang loop nito magpakailanman.
+394|📖 Mga Aralin
+395|Wala pang aralin sa mundong ito.
+396|📝 Mga Quiz
+397|Wala pang quiz sa mundong ito.
+398|⚔ Mga Coding Challenge
+399|👹 BOSS
+400|Wala pang coding challenge sa mundong ito.
+401|🗺 Mundo ng Python
+402|Kumpletuhin ang bawat mundo para ma-unlock ang susunod.
+403|📜 Kausapin si Mike the Great
+=Level 1|Level 1
+=In Progress|Isinasagawa
+=Complete 1 Lesson|Tapusin ang 1 Aralin
+=Solve 2 Coding Challenges|Lutasin ang 2 Coding Challenge
+=Score 80%+ on a Quiz|Makakuha ng 80%+ sa isang Quiz
+=Complete Today's Challenge|Tapusin ang Challenge Ngayong Araw
+=Variables|Mga Variable
+=Strings|Mga String
+=Python Rookie|Baguhan sa Python
+=Code Beginner|Baguhan sa Code
+=Logic Explorer|Tagapagsaliksik ng Logic
+=Loop Warrior|Mandirigma ng Loop
+=List Master|Henyo sa List
+=Function Apprentice|Aprendis ng Function
+=Debug Hunter|Mangangaso ng Bug
+=Python Apprentice|Aprendis ng Python
+=Code Knight|Kabalyero ng Code
+=Python Master|Maestro ng Python
+=Variable and Datatype Village|Nayon ng Variable at Datatype
+=Variable and Datatype Village Island|Isla ng Nayon ng Variable at Datatype
+=String Village|Nayon ng String
+=String Village Island|Isla ng Nayon ng String
+=Numeric and Math Operation Village|Nayon ng Numeric at Math Operation
+=Numeric and Math Operation Village Island|Isla ng Nayon ng Numeric at Math Operation
+=Boolean and Conditional Village|Nayon ng Boolean at Conditional
+=Boolean and Conditional Village Island|Isla ng Nayon ng Boolean at Conditional
+=Function and Scope Village|Nayon ng Function at Scope
+=Function and Scope Village Island|Isla ng Nayon ng Function at Scope
+=Loops and Sequence Village|Nayon ng Loop at Sequence
+=Loops and Sequence Village Island|Isla ng Nayon ng Loop at Sequence
+=Dictionaries and Sets Village|Nayon ng Dictionary at Set
+=Dictionaries and Sets Village Island|Isla ng Nayon ng Dictionary at Set
+=Classes and Object Village|Nayon ng Class at Object
+=Classes and Object Village Island|Isla ng Nayon ng Class at Object
+=OOP Village|Nayon ng OOP
+=OOP Village Island|Isla ng Nayon ng OOP
+=Boss pending|Naghihintay ang boss
+=Boss defeated|Natalo ang boss
+=Finish the previous village (all missions and its boss) to unlock this one.|Tapusin ang nakaraang nayon (lahat ng mission at ang boss nito) para ma-unlock ito.
+=Finish the previous mission first.|Tapusin muna ang nakaraang mission.
+=Read that mission first before taking its quiz.|Basahin muna ang mission na iyon bago kunin ang quiz nito.
+=Finish every mission in String Village to reach the boss.|Tapusin ang bawat mission sa String Village para marating ang boss.
+=for completing this lesson|sa pagtapos ng araling ito
+=Mark as Complete|Markahang Tapos Na
+=Re-read|Basahin Ulit
+=✓ Re-read|✓ Basahin Ulit
+=📝 Take Quiz|📝 Kunin ang Quiz
+=💻 Code Exercise|💻 Code Exercise
+=Read each mission, then pass its quiz (or solve its code exercise) to unlock the next one. You can retake any quiz.|Basahin ang bawat mission, tapos pumasa sa quiz nito (o lutasin ang code exercise) para ma-unlock ang susunod. Maaari mong ulitin ang anumang quiz.
+~Level (\d+)|Level {0}
+~LEVEL (\d+)\s+— (.+)|LEVEL {0} — {1}
+~(\d+) days?|{0} araw
+~(\d+)/(\d+) missions · (Boss pending|Boss defeated)|{0}/{1} mission · {2}
+~⚔ QUEST (\d+) OF (\d+)|⚔ QUEST {0} SA {1}
+~Rewards: \+(\d+) XP for reading · loot from the quiz · (.+) loses HP|Gantimpala: +{0} XP sa pagbabasa · samsam mula sa quiz · nawawalan ng HP si {1}
+~— ([\d.]+)% mastery|— {0}% na mastery
+~Practice (.+) before moving on — you're currently at ([\d.]+)% mastery there\.|Magsanay muna sa {0} bago magpatuloy — kasalukuyan kang nasa {1}% na mastery doon.
+~Step (\d+) cleared!|Natapos ang Hakbang {0}!
+~Boss Fight — (.+) — Python Quest|Laban sa Boss — {0} — Python Quest
+~(.+) — Python Quest|{0} — Python Quest
+~LV (\d+) · (.+)|LV {0} · {1}
+~Mission (\d+) Quiz: (.+)|Mission {0} Quiz: {1}
+~Read each mission, then pass its quiz \(or solve its code exercise\) to unlock the next one\. You can retake any quiz or exercise; each quiz retake shows different questions\. (\d+)/(\d+) complete\.|Basahin ang bawat mission, tapos pumasa sa quiz nito (o lutasin ang code exercise) para ma-unlock ang susunod. Maaari mong ulitin ang anumang quiz o exercise; magpapakita ng ibang mga tanong ang bawat pag-ulit ng quiz. {0}/{1} tapos na.
+~← Back to (.+)|← Bumalik sa {0}
+~Boss fight · (.+)|Laban sa boss · {0}
+~Life Potion · (\d+) 🪙|Life Potion · {0} 🪙
+~Hint Potion · (\d+) 🪙|Hint Potion · {0} 🪙

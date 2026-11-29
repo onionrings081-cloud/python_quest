@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ active_theme }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boss Fight — Bill Splitter — Python Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="preload" href="{{ url_for('static', filename='audio/boss-battle.mp3') }}" as="audio">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dialogue.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/boss_fight.css') }}">
+{% if ui_layout %}
+<script src="{{ url_for('static', filename='js/ui-layout.js') }}"></script>
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+</head>
+<body class="bf-body bf-body--numeric" data-bgm="boss">
+
+<div class="screen-fx" aria-hidden="true">
+  <div class="vignette-layer"></div>
+  <div class="scan-layer"></div>
+</div>
+
+<div class="bf-shell">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="bf-topbar">
+    <div class="bf-title">
+      <span class="bf-title-main">🧾 BILL SPLITTER</span>
+      <span class="bf-title-sub">Boss fight · {{ world.name }} <span class="bf-practice {{ 'on' if already_defeated }}" id="practiceTag">· Already defeated — replays give no rewards</span></span>
+    </div>
+    <div class="bf-top-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="btnReplayIntro">💬 Replay Intro</button>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('student.world_detail', slug=world.slug) }}">← Retreat</a>
+    </div>
+  </header>
+
+  <!-- ============ ARENA ============ -->
+  <section class="bf-arena" id="arena" aria-label="Battle arena">
+    <div class="bf-hero">
+      <img class="bf-hero-art" id="heroArt" src="{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}" alt="">
+      <div class="bf-hero-info">
+        <div class="bf-hero-name">{{ current_user.username or current_user.full_name }}</div>
+        <div class="bf-hero-lv">LV {{ hero_level }} · {{ hero_title }}</div>
+        <div class="bf-hearts" id="hearts" aria-live="polite"></div>
+        <div class="bf-hp-label" id="hpLabel"></div>
+      </div>
+    </div>
+
+    <div class="bf-center">
+      <div class="bf-say boss" id="say" aria-live="polite"><b id="sayWho">???</b><span id="sayText"></span></div>
+      <div class="bf-bag">
+        <button type="button" class="bf-potion" id="btnHint" title="Russel gives you a hint for the current step">
+          <span class="ico"><img src="{{ url_for('static', filename='images/items/hint_potion.png') }}" alt="Hint Potion"></span>
+          <span class="lbl">HINT POTION</span>
+          <span class="sub" id="hintSub"></span>
+        </button>
+        <button type="button" class="bf-potion" id="btnHeal" title="Mike the Great restores all your hearts">
+          <span class="ico"><img src="{{ url_for('static', filename='images/items/life_potion.png') }}" alt="Life Potion"></span>
+          <span class="lbl">LIFE POTION</span>
+          <span class="sub" id="healSub"></span>
+        </button>
+        <div class="bf-coins" id="coins" title="Your coins">🪙 <span id="coinCount">0</span></div>
+      </div>
+    </div>
+
+    <div class="bf-boss" id="bossZone">
+      <div class="bf-boss-plate">
+        <div class="bf-boss-name">👹 {{ world.boss_name }}</div>
+        <div class="bf-bossbar" id="bossBar" aria-hidden="true"></div>
+        <div class="bf-boss-hp" id="bossHpText"></div>
+      </div>
+      <img class="bf-boss-art" id="bossArt" src="{{ url_for('static', filename='images/characters/numeric_boss_fight.png') }}" alt="{{ world.boss_name }}, a colossal ice serpent wrapped in frozen equations">
+    </div>
+
+    <div class="bf-flash" id="flash"></div>
+  </section>
+
+  <!-- ============ MAIN: steps | compiler | terminal ============ -->
+  <main class="bf-main">
+    <section class="bf-panel" aria-label="Step by step">
+      <div class="bf-panel-head"><span>📖 STEP BY STEP</span><span class="bf-count" id="stepCount"></span></div>
+      <div class="bf-steps-list" id="stepsList"></div>
+    </section>
+
+    <section class="bf-panel" aria-label="Compiler">
+      <div class="bf-panel-head"><span>⌨ COMPILER</span><span class="bf-tab">bill_splitter.py</span></div>
+      <div class="bf-editor-wrap">
+        <pre class="bf-gutter" id="gutter" aria-hidden="true">1</pre>
+        <div class="bf-code">
+          <pre class="bf-hl" id="hl" aria-hidden="true"></pre>
+          <textarea class="bf-code-input" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code editor" placeholder="# write your code here"></textarea>
+        </div>
+      </div>
+      <div class="bf-editor-foot">
+        <button type="button" class="btn btn-primary" id="btnRun">▶ RUN CODE</button>
+        <span class="bf-note">Ctrl + Enter · a wrong run costs 1 ♥</span>
+      </div>
+    </section>
+
+    <section class="bf-panel" aria-label="Terminal output">
+      <div class="bf-panel-head"><span>🖥 TERMINAL</span><span class="bf-term-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="bf-term" id="term" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ K.O. ============ -->
+<div class="bf-modal" id="koModal" role="dialog" aria-modal="true" aria-labelledby="koTitle">
+  <div class="bf-dialog ko">
+    <h2 id="koTitle">YOU'VE RUN OUT OF HEARTS</h2>
+    <p id="koText">The frost creeps closer. You can't fight without hearts.</p>
+    <div class="bf-dialog-actions">
+      <button type="button" class="btn btn-primary" id="btnKoHeal"><img class="btn-inline-icon" src="{{ url_for('static', filename='images/items/life_potion.png') }}" alt=""> Use Life Potion · 🧪 {{ state.life_potions }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('student.shop') }}">🛒 Shop</a>
+      <a class="btn btn-ghost" href="{{ url_for('student.world_detail', slug=world.slug) }}">← Retreat</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VICTORY ============ -->
+<div class="bf-modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="bf-dialog">
+    <h2 id="winTitle">BOSS DEFEATED!</h2>
+    <div class="bf-card" id="reportCard">
+      <h3>FINAL BILL</h3>
+      <div class="bf-card-row print"><span class="k">Bill</span><span>198.83</span><span class="t">float</span></div>
+      <div class="bf-card-row print"><span class="k">Tip</span><span>49.7075</span><span class="t">float</span></div>
+      <div class="bf-card-row print"><span class="k">Total</span><span>248.5375</span><span class="t">float</span></div>
+      <div class="bf-card-row print"><span class="k">Each</span><span>62.13</span><span class="t">float</span></div>
+    </div>
+    <div class="bf-rewards" id="winRewards"></div>
+    <div class="bf-dialog-actions">
+      <a class="btn btn-primary" href="{{ url_for('student.world_detail', slug=world.slug) }}">🏘 Back to the Village</a>
+      <button type="button" class="btn btn-ghost" id="btnAgain">↻ Fight again</button>
+    </div>
+  </div>
+</div>
+
+<div class="bf-toast" id="toast" role="status"></div>
+
+{% include "student/_potion_shop_dialogue.html" %}
+<script id="bf-config" type="application/json">{{ {
+  'userId': current_user.id,
+  'heroName': (current_user.username or current_user.full_name),
+  'bossName': world.boss_name,
+  'steps': steps,
+  'state': state,
+  'alreadyDefeated': already_defeated,
+  'soundOn': (current_user.sound_enabled is not false),
+  'lifePrice': life_potion_price,
+  'hintPrice': hint_potion_price,
+  'urls': {
+    'run': url_for('student.numeric_boss_run'),
+    'hint': url_for('student.numeric_boss_hint'),
+    'heal': url_for('student.numeric_boss_heal'),
+    'retreat': url_for('student.world_detail', slug=world.slug)
+  },
+  'img': {
+    'boss': url_for('static', filename='images/characters/numeric_boss_fight.png'),
+    'mike': url_for('static', filename='images/characters/mike_the_great.png'),
+    'russel': url_for('static', filename='images/characters/russel.png'),
+    'hero': url_for('static', filename='images/characters/' ~ hero_tier.portrait)
+  }
+}|tojson }}</script>
+<script src="{{ url_for('student.boss_progress_js') }}"></script>
+<script src="{{ url_for('static', filename='js/dialogue.js') }}"></script>
+<script src="{{ url_for('static', filename='js/boss_attacks.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hero_typing.js') }}"></script>
+<script src="{{ url_for('static', filename='js/numeric_boss_fight.js') }}"></script>
+<script src="{{ url_for('static', filename='js/page-nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bg-music.js') }}"></script>
+{% if ui_layout %}
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply&&window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+{% include '_copy_hint.html' %}
+</body>
+</html>

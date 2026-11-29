@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Analytics — Python Quest{% endblock %}
+{% block content %}
+{% set n_topics = topic_breakdown|length %}
+{% set avg_mastery = ((topic_breakdown|sum(attribute='percent')) / n_topics)|round|int if n_topics else 0 %}
+{% set passed_n = recent_submissions|selectattr('is_success')|list|length %}
+{% set quiz_avg = ((recent_quizzes|sum(attribute='score_percent')) / recent_quizzes|length)|round|int if recent_quizzes else 0 %}
+
+<div class="scene-page analytics-page">
+
+  <div class="scene-topbar">
+    <div class="scene-sign">
+      <div class="scene-title">Progress Analytics</div>
+      <div class="scene-sub">Your mastery across every realm of the Python Core</div>
+    </div>
+  </div>
+
+  <div class="scene-stats">
+    <div class="scene-stat">
+      <span class="scene-stat-label">Average Mastery</span>
+      <span class="scene-stat-value">{{ avg_mastery }}%</span>
+    </div>
+    <div class="scene-stat">
+      <span class="scene-stat-label">Topics Tracked</span>
+      <span class="scene-stat-value">{{ n_topics }}</span>
+    </div>
+    <div class="scene-stat">
+      <span class="scene-stat-label">Recent Code Passed</span>
+      <span class="scene-stat-value">{{ passed_n }}<small>/{{ recent_submissions|length }}</small></span>
+    </div>
+    <div class="scene-stat">
+      <span class="scene-stat-label">Quiz Average</span>
+      <span class="scene-stat-value">{{ quiz_avg }}%</span>
+    </div>
+  </div>
+
+  <div class="scene-panel an-next">
+    <div class="an-next-body">
+      <div class="scene-eyebrow">Recommended Next Step</div>
+      <div class="an-next-topic">{{ recommendation.topic.title() }}</div>
+      <p class="an-next-msg">{{ recommendation.message }}</p>
+      <a href="{{ url_for('student.world_map') }}" class="btn btn-primary btn-sm an-next-cta">Practice Now</a>
+    </div>
+    <div class="an-next-meter">
+      <div class="an-ring" style="--p: {{ recommendation.percent }};">
+        <div class="an-ring-inner">
+          <span class="an-ring-value">{{ recommendation.percent }}%</span>
+          <span class="an-ring-label">mastery</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scene-panel">
+    <div class="scene-panel-head"><h4>Topic Performance</h4></div>
+    {% for t in topic_breakdown %}
+      {% set tier = 'high' if t.percent >= 80 else ('mid' if t.percent >= 50 else 'low') %}
+      <div class="an-topic">
+        <div class="an-topic-head">
+          <span class="an-topic-name">{{ t.topic.title() }}</span>
+          <span class="an-topic-meta">
+            <span class="an-rank an-rank-{{ tier }}">{{ 'Mastered' if tier == 'high' else ('Adept' if tier == 'mid' else 'Novice') }}</span>
+            <span class="an-topic-pct">{{ t.percent }}%</span>
+          </span>
+        </div>
+        <div class="an-bar"><div class="an-bar-fill an-bar-{{ tier }}" style="width:{{ t.percent }}%"></div></div>
+      </div>
+    {% else %}
+      <p class="scene-empty">No data yet. Take a quiz or solve a challenge to populate this chart.</p>
+    {% endfor %}
+  </div>
+
+  <div class="grid grid-2">
+    <div class="scene-panel">
+      <div class="scene-panel-head"><h4>Recent Coding Submissions</h4></div>
+      <table class="scene-table">
+        <thead><tr><th>Result</th><th>Tests</th><th>When</th></tr></thead>
+        <tbody>
+          {% for s in recent_submissions %}
+          <tr>
+            <td><span class="pill {{ 'pill-easy' if s.is_success else 'pill-hard' }}">{{ 'Passed' if s.is_success else 'Failed' }}</span></td>
+            <td>{{ s.passed_count }}/{{ s.total_count }}</td>
+            <td>{{ s.submitted_at.strftime('%b %d, %H:%M') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="scene-empty">No submissions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="scene-panel">
+      <div class="scene-panel-head"><h4>Recent Quiz Attempts</h4></div>
+      <table class="scene-table">
+        <thead><tr><th>Score</th><th>Correct</th><th>When</th></tr></thead>
+        <tbody>
+          {% for q in recent_quizzes %}
+          <tr>
+            <td><span class="scene-score">{{ q.score_percent }}%</span></td>
+            <td>{{ q.correct_count }}/{{ q.total_count }}</td>
+            <td>{{ q.completed_at.strftime('%b %d, %H:%M') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="scene-empty">No quiz attempts yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>{# /.analytics-page #}
+{% endblock %}

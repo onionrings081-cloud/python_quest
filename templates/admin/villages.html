@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Villages — Python Quest{% for v in villages %}
+<form id="rename-{{ v.id }}" method="POST" action="{{ url_for('admin.village_rename', village_id=v.id) }}"></form>
+{% endfor %}
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="topbar-title">🏘 Villages</div>
+    <div class="topbar-sub">Sections students choose when they register. Use them to keep large groups organized.</div>
+  </div>
+  <a href="{{ url_for('admin.students') }}" class="btn btn-ghost">&larr; Back to Students</a>
+</div>
+
+<div class="card mb-24">
+  <h4>Add a Village</h4>
+  <form method="POST" class="flex gap-12" style="align-items:flex-end; flex-wrap:wrap;">
+    <div class="form-group" style="flex:1; min-width:200px; margin-bottom:0;">
+      <label>Village Name</label>
+      <input type="text" name="name" maxlength="100" required placeholder="e.g. Emberfall Village">
+    </div>
+    <div class="form-group" style="flex:2; min-width:240px; margin-bottom:0;">
+      <label>Description (optional)</label>
+      <input type="text" name="description" maxlength="255" placeholder="e.g. Section A, Monday class">
+    </div>
+    <button class="btn btn-primary" type="submit">Add Village</button>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <thead><tr><th>Name</th><th>Description</th><th>Students</th><th>Sign up</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for v in villages %}
+      <tr>
+        <td><input form="rename-{{ v.id }}" type="text" name="name" value="{{ v.name }}" maxlength="100" required style="min-width:160px;"></td>
+        <td><input form="rename-{{ v.id }}" type="text" name="description" value="{{ v.description or '' }}" maxlength="255" style="min-width:200px;"></td>
+        <td><a href="{{ url_for('admin.students', village=v.id) }}">{{ counts.get(v.id, 0) }}</a></td>
+        <td><span class="pill {{ 'pill-easy' if v.is_active else 'pill-hard' }}">{{ 'Open' if v.is_active else 'Hidden' }}</span></td>
+        <td>
+          <button form="rename-{{ v.id }}" class="btn btn-ghost btn-sm" type="submit">Save</button>
+          <form method="POST" action="{{ url_for('admin.village_toggle_active', village_id=v.id) }}" style="display:inline;">
+            <button class="btn btn-ghost btn-sm" type="submit">{{ 'Hide' if v.is_active else 'Open' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.village_delete', village_id=v.id) }}" style="display:inline;"
+                onsubmit="return confirm('Delete {{ v.name|e }}? Its {{ counts.get(v.id, 0) }} student(s) will become Unassigned.');">
+            <button class="btn btn-ghost btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">No villages yet. Add one above.</td></tr>
+      {% endfor %}
+      <tr>
+        <td><em>Unassigned</em></td>
+        <td class="text-muted">Students without a village (existing accounts before this feature)</td>
+        <td><a href="{{ url_for('admin.students', village='none') }}">{{ unassigned }}</a></td>
+        <td></td><td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% for v in villages %}
+<form id="rename-{{ v.id }}" method="POST" action="{{ url_for('admin.village_rename', village_id=v.id) }}"></form>
+{% endfor %}
+{% endblock %}

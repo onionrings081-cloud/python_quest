@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ active_theme }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Error {{ code }} — Python Quest</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='audio/medieval-theme.mp3') }}" as="audio">
+</head>
+<body data-bgm="medieval">
+<div class="flex-center" style="min-height:100vh; flex-direction:column; gap:16px; text-align:center; padding:30px;">
+  <div class="brand">
+    <img class="brand-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="Python Quest">
+  </div>
+  <h1 style="font-size:80px; margin-bottom:0;">{{ code }}</h1>
+  <p class="text-muted" style="font-size:16px; max-width:420px;">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('main.landing') }}">Return to Safety</a>
+</div>
+<script src="{{ url_for('static', filename='js/page-nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bg-music.js') }}"></script>
+</body>
+</html>

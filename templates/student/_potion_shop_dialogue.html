@@ -1,0 +1,115 @@
+{# Angel & Elaiza step in when the student presses Hint/Life Potion in a boss fight with an
+   empty bag. Uses the same visual-novel DialogueSystem (and the same "shop" look) as the Shop
+   page. It watches the boss fight's own /boss/hint and /boss/heal replies; when the server says
+   there is no potion it plays the scene. Needs: life_potion_price, hint_potion_price, hero_tier
+   (already given to every boss fight page). #}
+<style>
+  #pqGoShop { position:fixed; right:18px; bottom:18px; z-index:10000; display:none; }
+  #pqGoShop.show { display:block; }
+</style>
+<a id="pqGoShop" class="btn btn-primary" href="{{ url_for('student.shop') }}">🛒 Go to the Shop</a>
+<script>
+(function () {
+  if (window.__pqPotionDlg) return;           // install once, survives in-app page swaps
+  window.__pqPotionDlg = true;
+
+  const HERO = {{ (current_user.username or current_user.full_name) | tojson }};
+  const VENDOR_ART = {{ url_for('static', filename='images/characters/angel_elaiza.png') | tojson }};
+  const HERO_ART = {{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) | tojson }};
+  const LIFE_PRICE = {{ life_potion_price | tojson }};
+  const HINT_PRICE = {{ hint_potion_price | tojson }};
+
+  // Same speakers as the Shop: "vendor" is Angel & Elaiza together, "player" is the hero.
+  const SCRIPTS = {
+    life: [
+      { speaker: "player", line: "I need a Life Potion... wait. My bag is empty?" },
+      { speaker: "vendor", line: "Hey " + HERO + "! Not a single Life Potion left. You can't get back into the fight with no hearts." },
+      { speaker: "vendor", line: "And no, we don't sell potions in the middle of a boss fight. That's what the shop is for." },
+      { speaker: "player", line: "Right. Where can I get one?" },
+      { speaker: "vendor", line: "Come to my shop! The stock is fresh, and a Life Potion is only " + LIFE_PRICE + " coins." },
+      { speaker: "vendor", line: "Stock up, then hurry back. We'll be rooting for you." }
+    ],
+    hint: [
+      { speaker: "player", line: "I could really use a hint right now... but my bag's empty." },
+      { speaker: "vendor", line: "Oh no, " + HERO + ". No Hint Potion means Russel has nothing to whisper." },
+      { speaker: "vendor", line: "Free hints aren't a thing, sorry! Even legends pay at the stall." },
+      { speaker: "player", line: "Fair enough. How much for one?" },
+      { speaker: "vendor", line: "Come to our shop! A Hint Potion is only " + HINT_PRICE + " coins, and it's worth it when you're stuck." },
+      { speaker: "vendor", line: "Grab one, then go show that boss who's in charge." }
+    ]
+  };
+
+  const goShop = document.getElementById('pqGoShop');
+  let hideTimer = null;
+
+  function visible(el) {
+    if (!el || !el.isConnected) return false;
+    const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.01;
+  }
+
+  // The dialogue engine wires itself to ONE overlay per page, and the boss fight already owns
+  // one. So: set the boss fight's overlay aside, run our scene on a fresh one, and put the
+  // original back as soon as our scene closes so the boss fight's own dialogue keeps working.
+  function play(kind) {
+    if (typeof DialogueSystem === 'undefined') return;     // dialogue engine missing: stay silent
+    if (window.__pqPotionPlaying) return;
+    window.__pqPotionPlaying = true;
+
+    const old = document.getElementById('vnOverlay');
+    let placeholder = null;
+    if (old) { placeholder = document.createComment('vnOverlay'); old.replaceWith(placeholder); }
+
+    const vn = new DialogueSystem({
+      characters: {
+        vendor: { name: "Angel & Ellaiza", portrait: VENDOR_ART, side: "left" },
+        player: { name: HERO, portrait: HERO_ART, side: "right" }
+      },
+      script: SCRIPTS[kind],
+      storageKey: null
+    });
+    const overlay = document.getElementById('vnOverlay');
+    if (overlay) overlay.classList.add('vn-shop');          // same lifted look as the Shop
+    vn.play(true);
+
+    let wasVisible = false, done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearInterval(poll);
+      if (obs) obs.disconnect();
+      if (overlay && overlay.isConnected) overlay.remove();
+      if (placeholder && placeholder.parentNode) placeholder.replaceWith(old);
+      window.__pqPotionPlaying = false;
+      goShop.classList.add('show');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => goShop.classList.remove('show'), 12000);
+    };
+    const check = () => {
+      if (!overlay) return finish();
+      if (visible(overlay)) wasVisible = true;
+      else if (wasVisible) finish();
+    };
+    const poll = setInterval(check, 250);
+    const obs = overlay ? new MutationObserver(check) : null;
+    if (obs) obs.observe(overlay, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
+    // safety net: never keep the boss fight's own overlay detached for long
+    setTimeout(() => { if (!done && !wasVisible) finish(); }, 4000);
+  }
+
+  // Watch the boss fight's own requests; nothing in its code has to change.
+  const realFetch = window.fetch;
+  window.fetch = function (input) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const p = realFetch.apply(this, arguments);
+    const isHeal = /\/boss\/heal(\?|$)/.test(url);
+    const isHint = /\/boss\/hint(\?|$)/.test(url);
+    if (isHeal || isHint) {
+      p.then((res) => res.clone().json().then((d) => {
+        if (d && d.ok === false && /no (Life|Hint) Potion/i.test(d.error || '')) play(isHeal ? 'life' : 'hint');
+      }).catch(() => {})).catch(() => {});
+    }
+    return p;
+  };
+})();
+</script>

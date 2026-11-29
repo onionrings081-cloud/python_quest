@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UI Editor — Python Quest Admin</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ui-editor.css') }}">
+</head>
+<body class="ed">
+
+<header class="ed-top">
+  <div class="ed-top-left">
+    <a class="ed-btn ed-btn-ghost" href="{{ url_for('ui_editor.exit_editor') }}" id="edExit" title="Back to the admin panel">← Admin</a>
+    <div class="ed-brand">UI Editor</div>
+
+    <label class="ed-field ed-field-page">
+      <span>Page</span>
+      <select id="edPage">
+        {% for g in groups %}
+          <optgroup label="{{ g.group }}">
+            {% for p in g.pages %}
+              <option value="{{ p.url }}" data-key="{{ p.key }}"{% if p.key == 'student.dashboard' %} selected{% endif %}>{{ p.label }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div class="ed-opt-wrap">
+      <button type="button" class="ed-btn" id="edOptBtn" aria-expanded="false" aria-controls="edOpt">⚙ <span>Options</span> ▾</button>
+      <div class="ed-opt" id="edOpt" hidden>
+        <label class="ed-opt-row">
+          <span>Preview as (sample data)</span>
+          <select id="edStudent" {% if not students %}disabled{% endif %}>
+            {% for s in students %}<option value="{{ s.id }}">{{ s.label }}</option>{% endfor %}
+            {% if not students %}<option>No students yet</option>{% endif %}
+          </select>
+        </label>
+        <p class="ed-note">Only picks whose numbers fill the page while you edit (read-only). Your edits are saved for the page and show to <b>every</b> student.</p>
+        <div class="ed-opt-row">
+          <span>New edits apply to</span>
+          <div class="ed-seg" id="edScopeDefault">
+            <button type="button" class="on" data-scope="P">This page</button>
+            <button type="button" data-scope="G">All pages</button>
+          </div>
+        </div>
+        <p class="ed-note">“All pages” is for things that repeat everywhere (logo, top bar, sidebar). You can also switch any single element in the right panel. The shared navigation is always “All pages”.</p>
+      </div>
+    </div>
+
+    <div class="ed-seg" id="edDevice" role="group" aria-label="Screen size">
+      <button type="button" class="on" data-device="desktop" title="Desktop — edit here">🖥 <span>Desktop</span></button>
+      <button type="button" data-device="mobile" title="Phone preview (view only)">📱 <span>Phone</span></button>
+    </div>
+  </div>
+
+  <div class="ed-top-right">
+    <span class="ed-status" id="edStatus">Loading…</span>
+    <button type="button" class="ed-btn ed-btn-icon" id="edUndo" title="Undo (Ctrl+Z)" disabled>↶</button>
+    <button type="button" class="ed-btn ed-btn-icon" id="edRedo" title="Redo (Ctrl+Y)" disabled>↷</button>
+    <button type="button" class="ed-btn ed-btn-danger" id="edReset" title="Remove every edit on this page">Reset page</button>
+    <button type="button" class="ed-btn ed-btn-primary" id="edSave" title="Save changes (Ctrl+S)" disabled>Save changes</button>
+  </div>
+</header>
+
+<div class="ed-body">
+  <main class="ed-canvas" id="edCanvas">
+    <div class="ed-frame-wrap" id="edFrameWrap">
+      <iframe id="edFrame" title="Student portal preview"></iframe>
+    </div>
+    <div class="ed-hint" id="edHint" hidden></div>
+  </main>
+
+  <aside class="ed-panel" id="edPanel">
+    <section id="edEmpty">
+      <h3>How it works</h3>
+      <ul class="ed-tips">
+        <li><b>Click</b> anything on the page to select it.</li>
+        <li><b>Drag</b> to move · pull the <b>handles</b> to resize (corners keep an image's shape).</li>
+        <li><b>Double-click</b> a piece of text to type over it.</li>
+        <li>Click selects a whole icon or button. <b>Alt + click</b> picks the exact piece inside / underneath it.</li>
+        <li><b>Arrow keys</b> nudge 1px (Shift = 10px) · <b>Del</b> hides · <b>Esc</b> deselects.</li>
+        <li>Nothing reaches students until you press <b>Save changes</b>.</li>
+      </ul>
+      <p class="ed-note"><b>Your edits apply to every student.</b> “Sample data” only picks whose numbers fill the page while you edit (read-only — nothing is saved to that student's account).</p>
+      <h3>Changed on this page <span class="ed-count" id="edChangedCount">0</span></h3>
+      <ul class="ed-changed" id="edChanged"></ul>
+    </section>
+
+    <section id="edProps" hidden>
+      <div class="ed-sel">
+        <div class="ed-sel-name" id="pName">element</div>
+        <div class="ed-sel-sub" id="pScope"></div>
+      </div>
+      <div class="ed-seg ed-seg-full" id="pScopeSeg" title="Where should this change show up?">
+        <button type="button" data-scope="P">This page only</button>
+        <button type="button" data-scope="G">All pages</button>
+      </div>
+      <div class="ed-row">
+        <button type="button" class="ed-btn ed-btn-sm" id="pParent" title="Select the element that contains this one">⬆ Select parent</button>
+        <button type="button" class="ed-btn ed-btn-sm" id="pHide">Hide</button>
+        <button type="button" class="ed-btn ed-btn-sm ed-btn-danger" id="pReset">Reset element</button>
+      </div>
+
+      <h4>Position &amp; size</h4>
+      <div class="ed-grid4">
+        <label>X<input type="number" id="pX" step="1"></label>
+        <label>Y<input type="number" id="pY" step="1"></label>
+        <label>W<input type="number" id="pW" step="1" min="1"></label>
+        <label>H<input type="number" id="pH" step="1" min="1"></label>
+        <label>Rotate°<input type="number" id="pRot" step="1" min="-360" max="360"></label>
+        <label>Opacity<input type="number" id="pOp" step="0.05" min="0" max="1"></label>
+      </div>
+      <div class="ed-row">
+        <button type="button" class="ed-btn ed-btn-sm" id="pFront">Bring to front</button>
+        <button type="button" class="ed-btn ed-btn-sm" id="pBack">Send to back</button>
+      </div>
+      <p class="ed-note">X / Y are offsets from where the page normally puts the element. Moving and resizing apply on desktop-size screens; phones keep their normal layout.</p>
+
+      <div id="grpImage" hidden>
+        <h4>Image</h4>
+        <div class="ed-thumb" id="pImgThumb"></div>
+        <div class="ed-row">
+          <button type="button" class="ed-btn ed-btn-sm ed-btn-primary" id="pImgPick">Replace image…</button>
+          <button type="button" class="ed-btn ed-btn-sm" id="pImgClear">Use original</button>
+        </div>
+      </div>
+
+      <div id="grpText" hidden>
+        <h4>Text</h4>
+        <textarea id="pText" rows="3" maxlength="600"></textarea>
+        <div class="ed-grid4 ed-grid2">
+          <label>Font size<input type="number" id="pFs" step="1" min="6" max="200"></label>
+          <label>Color<input type="color" id="pCol" value="#ffffff"></label>
+        </div>
+        <div class="ed-row"><button type="button" class="ed-btn ed-btn-sm" id="pColClear">Original text color</button></div>
+      </div>
+
+      <h4>Background</h4>
+      <div class="ed-row ed-row-center">
+        <input type="color" id="pBgc" value="#000000">
+        <button type="button" class="ed-btn ed-btn-sm" id="pBgcClear">Clear color</button>
+      </div>
+      <div class="ed-thumb ed-thumb-bg" id="pBgThumb"></div>
+      <div class="ed-row">
+        <button type="button" class="ed-btn ed-btn-sm ed-btn-primary" id="pBgPick">Background image…</button>
+        <button type="button" class="ed-btn ed-btn-sm" id="pBgClear">Remove</button>
+      </div>
+      <label class="ed-inline">Fit
+        <select id="pBgs"><option value="">Original</option><option value="cover">Cover</option><option value="contain">Contain</option><option value="100% 100%">Stretch</option><option value="auto">Actual size</option></select>
+      </label>
+    </section>
+  </aside>
+</div>
+
+<div class="ed-modal" id="edModal" hidden>
+  <div class="ed-modal-card">
+    <div class="ed-modal-head">
+      <strong>Choose an image</strong>
+      <div class="ed-spacer"></div>
+      <label class="ed-btn ed-btn-primary ed-upload">⬆ Upload from your computer<input type="file" id="edFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+      <button type="button" class="ed-btn" id="edModalClose">Close</button>
+    </div>
+    <div class="ed-modal-body" id="edAssets"></div>
+  </div>
+</div>
+
+<div class="ed-toast" id="edToast" hidden></div>
+
+<script>window.PQ_EDITOR = { saveUrl: "{{ url_for('ui_editor.api_save') }}", resetUrl: "{{ url_for('ui_editor.api_reset') }}", uploadUrl: "{{ url_for('ui_editor.api_upload') }}", assetsUrl: "{{ url_for('ui_editor.api_assets') }}", asUrl: "{{ url_for('ui_editor.api_preview_as') }}", exitUrl: "{{ url_for('ui_editor.api_exit') }}" };</script>
+<script src="{{ url_for('static', filename='js/ui-editor.js') }}"></script>
+</body>
+</html>

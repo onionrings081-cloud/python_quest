@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Python Quest{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/daily-quiz.css') }}">{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+<div class="game-banner welcome-hero mb-24">
+  <div class="wh-art" aria-hidden="true"></div>
+
+  <div class="banner-portrait wh-portrait">
+    <div class="portrait-frame">{{ (profile.display_nickname or current_user.full_name)[0] }}</div>
+    <div class="portrait-level-tag" data-live="level-tag">Level {{ profile.level }}</div>
+  </div>
+
+  <div class="banner-welcome wh-text">
+    <div class="banner-welcome-eyebrow">Welcome back,</div>
+    <div class="banner-username">{{ profile.display_nickname or current_user.full_name.split(' ')[0] }}</div>
+    <div class="wh-meta">
+      {% if streak and streak.current_streak > 0 %}
+      <span class="wh-chip wh-chip-streak"><span class="wh-chip-label">Streak</span><span class="wh-chip-value">{{ streak.current_streak }} day{{ '' if streak.current_streak == 1 else 's' }}</span></span>
+      {% endif %}
+      <span class="wh-tagline">The Python Core is still under siege. Pick up where you left off.</span>
+    </div>
+  </div>
+
+  <a href="{{ url_for('student.world_map') }}" class="btn btn-primary banner-cta wh-cta">
+    <span>Continue Quest</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 7h8V5h2v2h2v2h-2v2h-2V9H2z"/><path d="M8 3h2v2H8zM8 11h2v2H8z"/></svg>
+  </a>
+</div>
+
+<div class="card level-strip mb-24">
+  <div class="level-strip-info">
+    <div class="level-strip-head">
+      <div class="level-strip-title" data-live="level-title">LEVEL {{ '%02d'|format(profile.level) }} — {{ profile.title }}</div>
+      <div class="level-strip-xp" data-live="xp-text">{{ profile.xp }} / {{ xp_needed }} XP</div>
+    </div>
+    <div class="xp-bar-track"><div class="xp-bar-fill" data-live="xp-fill" style="width:{{ (profile.xp/xp_needed*100)|round(1) if xp_needed else 0 }}%"></div></div>
+  </div>
+  <div class="stat-box">
+    <span class="stat-box-label">Coins</span>
+    <span class="stat-box-value" data-live="coins">🪙 {{ profile.coins }}</span>
+  </div>
+  <div class="stat-box">
+    <span class="stat-box-label">HP</span>
+    <div class="hp-hearts" data-live="hearts">
+      {% for i in range(profile.max_hp) %}
+        <svg viewBox="0 0 24 24" fill="{{ '#ff5c6c' if i < profile.hp else 'none' }}" stroke="#ff5c6c" stroke-width="2"><path d="M12 21s-7-4.6-9.7-9C.6 8.6 2 5 5.4 5c2 0 3.4 1.2 4.1 2.3.7-1.1 2.1-2.3 4.1-2.3 3.4 0 4.8 3.6 3.1 7-2.7 4.4-9.7 9-9.7 9z"/></svg>
+      {% endfor %}
+    </div>
+  </div>
+  {% if streak %}
+  <div class="stat-box">
+    <span class="stat-box-label">Streak</span>
+    <span class="stat-box-value">🔥 {{ streak.current_streak }}d</span>
+  </div>
+  {% endif %}
+</div>
+
+{% include "student/_daily_login.html" %}
+
+<div class="grid grid-3 mb-24">
+  <div class="card card-parchment">
+    <div class="card-icon-head"><span class="icon-badge">📖</span><h4>Today's Missions</h4></div>
+    {% if missions %}
+      {% for m in missions %}
+        <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+          <div class="flex-between mb-8">
+            <div style="font-weight:600;">{{ m.mission.title }}</div>
+            <span class="pill {{ 'pill-easy' if m.is_completed else 'pill-medium' }}">{{ 'Done' if m.is_completed else 'In Progress' }}</span>
+          </div>
+          <div class="progress-track mb-8"><div class="progress-fill" style="width:{{ (m.progress_count/m.mission.target_count*100)|round(1) if m.mission.target_count else 0 }}%"></div></div>
+          <div class="flex-between">
+            <span class="text-muted" style="font-size:12px;">{{ m.progress_count }}/{{ m.mission.target_count }}</span>
+            <span class="reward-chip">⚡ +{{ m.mission.xp_reward }} XP</span>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-muted">No missions configured yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card card-parchment">
+    <div class="card-icon-head"><span class="icon-badge">🔮</span><h4>Recommended Quest</h4></div>
+    <p><strong>{{ recommendation.topic.title() }}</strong> — {{ recommendation.percent }}% mastery</p>
+    <p class="text-muted">{{ recommendation.message }}</p>
+    <a href="{{ url_for('student.world_map') }}" class="btn btn-accent btn-sm">Practice Now</a>
+  </div>
+
+  <div class="card card-parchment">
+    <div class="card-icon-head"><span class="icon-badge">🔔</span><h4>Announcements</h4></div>
+    {% if announcements %}
+      {% for a in announcements %}
+        <div style="padding:8px 0; border-bottom:1px solid var(--border);">
+          <strong>{{ a.title }}</strong>
+          <p class="text-muted" style="font-size:13px; margin:4px 0 0;">{{ a.body[:90] }}{% if a.body|length > 90 %}…{% endif %}</p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-muted">No announcements yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% include "student/_daily_quiz.html" %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/daily_quiz.js') }}"></script>{% endblock %}

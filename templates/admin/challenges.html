@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Manage Challenges — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-title">⚔ Manage Coding Challenges</div>
+  <a href="{{ url_for('admin.challenge_new') }}" class="btn btn-primary">+ New Challenge</a>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>Title</th><th>World</th><th>Difficulty</th><th>Test Cases</th><th>Boss?</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for c in challenges %}
+      <tr>
+        <td>{{ c.title }}</td>
+        <td>{{ c.world.name }}</td>
+        <td><span class="pill pill-{{ c.difficulty }}">{{ c.difficulty.title() }}</span></td>
+        <td>{{ c.test_cases|length }}</td>
+        <td>{{ '👹 Yes' if c.is_boss_challenge else 'No' }}</td>
+        <td>
+          <a href="{{ url_for('admin.challenge_edit', challenge_id=c.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+          <form method="POST" action="{{ url_for('admin.challenge_delete', challenge_id=c.id) }}" style="display:inline;" onsubmit="return confirm('Delete this challenge?');">
+            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty-state">No coding challenges yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

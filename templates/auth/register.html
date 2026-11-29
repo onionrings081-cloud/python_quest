@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ active_theme }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — Python Quest</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='audio/medieval-theme.mp3') }}" as="audio">
+{% if ui_layout %}
+<script src="{{ url_for('static', filename='js/ui-layout.js') }}"></script>
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+</head>
+<body class="auth-page register-page" data-bgm="medieval">
+<div class="auth-wrap">
+  <div class="auth-stack">
+    <a class="auth-brand" href="{{ url_for('main.landing') }}">
+      <img class="brand-logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="Python Quest">
+    </a>
+    <div class="card auth-card">
+      <div class="auth-eyebrow">Sign Up</div>
+      <h2>Create Your Character</h2>
+      <p class="auth-sub">Begin your Python adventure today.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="toast toast-{{ category }}" style="margin-bottom:14px;">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" autocomplete="off" id="registerForm">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" value="{{ form.get('full_name','') }}" autocomplete="off" required autofocus>
+        </div>
+        {% if villages %}
+        <div class="form-group">
+          <label>Village</label>
+          <select name="village_id" required>
+            <option value="" disabled {{ 'selected' if not form.get('village_id') }}>Select your village</option>
+            {% for v in villages %}
+            <option value="{{ v.id }}" {{ 'selected' if form.get('village_id', '') | string == v.id | string }}>{{ v.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="auth-row">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" value="{{ form.get('username','') }}" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" required>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" value="{{ form.get('email','') }}" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
+          </div>
+        </div>
+        <div class="auth-row">
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required>
+          </div>
+          <div class="form-group">
+            <label>Confirm Password</label>
+            <input type="password" name="confirm_password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block auth-submit" type="submit">Start Your Quest</button>
+      </form>
+      <div class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></div>
+    </div>
+    <a href="{{ url_for('main.landing') }}" class="auth-back">&larr; Back to home</a>
+  </div>
+</div>
+<script>
+  // Browsers sometimes auto-fill saved logins into Sign Up. Wipe anything the
+  // server didn't put there itself (and again when coming back via Back button).
+  (function () {
+    var form = document.getElementById('registerForm');
+    if (!form) return;
+    var serverValues = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (el.name && el.tagName !== 'SELECT') serverValues[el.name] = el.defaultValue;
+    });
+    function clean() {
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (el.name && el.type !== 'submit' && el.tagName !== 'SELECT' && el.value !== serverValues[el.name]) el.value = serverValues[el.name];
+      });
+    }
+    [0, 150, 500].forEach(function (ms) { setTimeout(clean, ms); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) clean(); });
+  })();
+</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/page-nav.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bg-music.js') }}"></script>
+{% if ui_layout %}
+<script>window.__PQ_UI={{ ui_layout|tojson }};window.pqUiApply&&window.pqUiApply(window.__PQ_UI);</script>
+{% endif %}
+</body>
+</html>

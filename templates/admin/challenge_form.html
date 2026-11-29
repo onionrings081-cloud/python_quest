@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if challenge else 'New' }} Challenge — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar"><div class="topbar-title">{{ 'Edit' if challenge else 'New' }} Coding Challenge</div></div>
+
+<form method="POST" class="card mb-24" style="max-width:760px;">
+  <div class="grid grid-2">
+    <div class="form-group">
+      <label>World</label>
+      <select name="world_id" required>
+        {% for w in worlds %}<option value="{{ w.id }}" {{ 'selected' if challenge and challenge.world_id==w.id }}>{{ w.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group"><label>Title</label><input type="text" name="title" value="{{ challenge.title if challenge else '' }}" required></div>
+  </div>
+  <div class="form-group"><label>Description</label><textarea name="description" required>{{ challenge.description if challenge else '' }}</textarea></div>
+  <div class="form-group"><label>Starter Code</label><textarea name="starter_code" style="font-family:monospace;">{{ challenge.starter_code if challenge else '' }}</textarea></div>
+  <div class="grid grid-2">
+    <div class="form-group">
+      <label>Difficulty</label>
+      <select name="difficulty">
+        {% for d in ['easy','medium','hard','boss'] %}<option value="{{ d }}" {{ 'selected' if challenge and challenge.difficulty==d }}>{{ d.title() }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group"><label>Time Limit (seconds)</label><input type="number" name="time_limit_seconds" value="{{ challenge.time_limit_seconds if challenge else 5 }}"></div>
+  </div>
+  <div class="grid grid-2">
+    <div class="form-group"><label>XP Reward (blank = auto by difficulty)</label><input type="number" name="xp_reward" value="{{ challenge.xp_reward if challenge else '' }}"></div>
+    <div class="form-group"><label>Coin Reward</label><input type="number" name="coin_reward" value="{{ challenge.coin_reward if challenge else 20 }}"></div>
+  </div>
+  <div class="form-group"><label>Order Index</label><input type="number" name="order_index" value="{{ challenge.order_index if challenge else 0 }}"></div>
+  <div class="checkbox-row mb-8"><input type="checkbox" name="is_boss_challenge" id="boss" {{ 'checked' if challenge and challenge.is_boss_challenge }}><label for="boss" style="margin:0;">This is a Boss Challenge</label></div>
+  <div class="checkbox-row mb-16"><input type="checkbox" name="is_published" id="pub" {{ 'checked' if not challenge or challenge.is_published }}><label for="pub" style="margin:0;">Published</label></div>
+  <button class="btn btn-primary" type="submit">Save Challenge</button>
+  <a href="{{ url_for('admin.challenges') }}" class="btn btn-ghost">Cancel</a>
+</form>
+
+{% if challenge %}
+<div class="grid grid-2">
+  <div class="card">
+    <h4>Test Cases ({{ challenge.test_cases|length }})</h4>
+    {% for tc in challenge.test_cases %}
+      <div class="flex-between" style="padding:10px 0; border-bottom:1px solid var(--border);">
+        <div style="font-size:13px;">
+          <div>Input: <code>{{ tc.stdin_input or '(none)' }}</code></div>
+          <div>Expected: <code>{{ tc.expected_output }}</code></div>
+          {% if tc.is_hidden %}<span class="pill pill-hard">Hidden</span>{% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('admin.test_case_delete', tc_id=tc.id) }}">
+          <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="text-muted">No test cases yet.</p>
+    {% endfor %}
+
+    <form method="POST" action="{{ url_for('admin.test_case_new', challenge_id=challenge.id) }}" class="mt-16">
+      <div class="form-group"><label>Stdin Input</label><textarea name="stdin_input"></textarea></div>
+      <div class="form-group"><label>Expected Output</label><textarea name="expected_output" required></textarea></div>
+      <div class="checkbox-row mb-16"><input type="checkbox" name="is_hidden" id="hidden"><label for="hidden" style="margin:0;">Hidden test case</label></div>
+      <button class="btn btn-accent btn-sm" type="submit">+ Add Test Case</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h4>Hints ({{ challenge.hints|length }})</h4>
+    {% for h in challenge.hints %}
+      <div class="flex-between" style="padding:10px 0; border-bottom:1px solid var(--border);">
+        <div style="font-size:13px;">{{ h.content }} <span class="text-muted">({{ h.coin_cost }} coins)</span></div>
+        <form method="POST" action="{{ url_for('admin.hint_delete', hint_id=h.id) }}">
+          <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="text-muted">No hints yet.</p>
+    {% endfor %}
+
+    <form method="POST" action="{{ url_for('admin.hint_new', challenge_id=challenge.id) }}" class="mt-16">
+      <div class="form-group"><label>Hint Content</label><textarea name="content" required></textarea></div>
+      <div class="form-group"><label>Coin Cost</label><input type="number" name="coin_cost" value="10"></div>
+      <button class="btn btn-accent btn-sm" type="submit">+ Add Hint</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

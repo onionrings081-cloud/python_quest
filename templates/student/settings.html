@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t('settings.title') }} — Python Quest{% endblock %}
+{% block content %}
+<div class="scene-page settings-page">
+  <div class="topbar"><div class="topbar-title">{{ t('settings.title') }}</div></div>
+
+  <div class="card mb-24">
+    <h4>{{ t('settings.theme') }}</h4>
+    <p class="text-muted">{{ t('settings.theme_help') }}</p>
+  </div>
+
+  <form method="POST">
+    <div class="card mb-24">
+      <h4>{{ t('settings.language') }}</h4>
+      <p class="text-muted">{{ t('settings.language_help') }}</p>
+      <select name="language" class="mt-16" aria-label="{{ t('settings.language') }}">
+        {% for code, label in LANGUAGES.items() %}
+        <option value="{{ code }}" {{ 'selected' if code == lang }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="card">
+      <h4>{{ t('settings.sound') }}</h4>
+      <div class="checkbox-row mt-16">
+        <input type="checkbox" name="sound_enabled" id="sound" {{ 'checked' if current_user.sound_enabled }}>
+        <label for="sound" style="margin:0;">{{ t('settings.sound_enable') }}</label>
+      </div>
+      <button class="btn btn-primary mt-16" type="submit">{{ t('settings.save') }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Shop — Python Quest{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dialogue.css') }}">
+<style>
+.inv-item-val{display:inline-flex;align-items:center;gap:8px;}
+.inv-item-icon{width:26px;height:26px;object-fit:contain;image-rendering:pixelated;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="shop-page">
+<div class="topbar shop-topbar">
+  <div class="shop-sign">
+    <div class="topbar-title">🛒 THE MERCHANT'S STALL</div>
+    <div class="topbar-sub">Spend your coins wisely, adventurer.</div>
+  </div>
+  <div class="flex gap-12" style="align-items:center;flex-wrap:wrap;">
+    <button type="button" class="btn btn-ghost btn-sm vn-launch-btn" onclick="greetPlayer(true)" id="talkToVendorBtn">
+      💬 Talk to Angel &amp; Elaiza
+    </button>
+    <div class="shop-balance">
+      <span class="shop-balance-label">Your Coins</span>
+      <span class="shop-balance-value" id="shopCoins">🪙 {{ current_user.profile.coins }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="shop-grid">
+  {% for key, item in items.items() %}
+  <div class="shop-item-card" id="shop-card-{{ key }}">
+    <div class="shop-item-icon">{% if item.image %}<img src="{{ url_for('static', filename=item.image) }}" alt="{{ item.name }}">{% else %}{{ item.icon }}{% endif %}</div>
+    <div class="shop-item-name">{{ item.name }}</div>
+    <p class="shop-item-desc">{{ item.desc }}</p>
+    <p class="shop-item-flavor">"{{ item.flavor }}"</p>
+    <div class="shop-item-footer">
+      <span class="shop-item-price">🪙 {{ item.price }}</span>
+      <button class="btn btn-primary btn-sm" onclick="buyItem('{{ key }}')" id="buy-btn-{{ key }}">Buy</button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card shop-ledger mt-24">
+  <h4>🎒 Your Inventory</h4>
+  <div class="flex gap-20 mt-8" style="flex-wrap:wrap;">
+    <div class="stat-tile">
+      <span class="label">HP</span>
+      <span class="value small" id="invHp">{{ current_user.profile.hp }}/{{ current_user.profile.max_hp }}</span>
+    </div>
+    <div class="stat-tile">
+      <span class="label">Life Potions</span>
+      <span class="value small inv-item-val" id="invLifePotions"><img class="inv-item-icon" src="{{ url_for('static', filename=items.life_potion.image) }}" alt="" onerror="this.replaceWith(document.createTextNode('❤️'))"><span class="inv-num">{{ current_user.profile.life_potions or 0 }}</span></span>
+    </div>
+    <div class="stat-tile">
+      <span class="label">Hint Tokens</span>
+      <span class="value small inv-item-val" id="invHintTokens"><img class="inv-item-icon" src="{{ url_for('static', filename=items.hint_potion.image) }}" alt="" onerror="this.replaceWith(document.createTextNode('💡'))"><span class="inv-num">{{ current_user.profile.hint_tokens or 0 }}</span></span>
+    </div>
+    <div class="stat-tile">
+      <span class="label">Double Coins</span>
+      <span class="value small" id="invCoinBoost" data-left="{{ coin_boost_left }}">—</span>
+    </div>
+    <div class="stat-tile">
+      <span class="label">Double EXP</span>
+      <span class="value small" id="invExpBoost" data-left="{{ exp_boost_left }}">—</span>
+    </div>
+    <div class="stat-tile">
+      <span class="label">Total XP</span>
+      <span class="value small" id="invXp">{{ current_user.profile.total_xp }}</span>
+    </div>
+  </div>
+</div>
+</div>{# /.shop-page #}
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dialogue.js') }}"></script>
+<script>
+// Wrapped in a function so this script can safely run again every time
+// page-nav.js swaps the Shop back in (top-level `const`s would throw
+// "already been declared" on the 2nd run and kill the whole script).
+(function () {
+/* ---------------------------------------------------------------------
+   Shop vendor — Angel & Ellaiza
+   Angel and Elaiza run the stall TOGETHER, so both are always on screen
+   (one duo portrait) and both talk. The greeting still changes with the
+   hero's current gear tier (same tier system as the World Map / Mike).
+   --------------------------------------------------------------------- */
+const heroName = {{ (current_user.username or current_user.full_name) | tojson }};
+const heroTierKey = {{ hero_tier.key | tojson }};
+const SHOP_ITEMS_JS = {{ items | tojson }};
+
+const vendor = {
+  name: "Angel & Ellaiza",
+  portrait: "{{ url_for('static', filename='images/characters/angel_elaiza.png') }}",
+  side: "left"
+};
+
+const shopDialogue = new DialogueSystem({
+  characters: {
+    vendor: vendor,
+    player: {
+      name: heroName,
+      portrait: "{{ url_for('static', filename='images/characters/' ~ hero_tier.portrait) }}",
+      side: "right"
+    }
+  },
+  script: []
+});
+// Shop-only: lifts the dialogue box + portraits a little (see dialogue.css).
+document.getElementById("vnOverlay").classList.add("vn-shop");
+
+// One little welcome exchange per gear tier, so returning as a higher tier
+// feels different (mirrors the World Map's TIER_GREETINGS pattern).
+// Angel and Elaiza take turns in every exchange.
+const GREETINGS = {
+  tier1: [
+    { speaker: "vendor", line: "Oh — a new face! Welcome to the stall, " + heroName + ". I'm Angel." },
+    { speaker: "vendor", line: "And I'm Elaiza. We run this place together." },
+    { speaker: "player", line: "Just browsing... maybe grabbing a potion or two." },
+    { speaker: "vendor", line: "Ha! That's what they all say. Go on, have a look around." }
+  ],
+  tier2: [
+    { speaker: "vendor", line: "Bronze Warrior now, huh? Look at you, " + heroName + "." },
+    { speaker: "player", line: "Gear's holding up. Barely." },
+    { speaker: "vendor", line: "That's exactly what the shop is for. Angel keeps the stock coming, I keep the ledger." },
+    { speaker: "vendor", line: "Take your pick." }
+  ],
+  tier3: [
+    { speaker: "vendor", line: "A Silver Knight, browsing our little stall? We're flattered, " + heroName + "." },
+    { speaker: "player", line: "Even knights run out of potions, Angel." },
+    { speaker: "vendor", line: "Truer words. Everything's fresh off the cart today, Elaiza checked it herself." }
+  ],
+  tier4: [
+    { speaker: "vendor", line: heroName + ". We were wondering when you'd stop by." },
+    { speaker: "player", line: "Angel and Elaiza, right? I heard you two handle the finer inventory." },
+    { speaker: "vendor", line: "Only for adventurers who've earned it. Let's see what you need." }
+  ],
+  tier5: [
+    { speaker: "vendor", line: "The Golden Sovereign, gracing our humble stall. An honor, " + heroName + "." },
+    { speaker: "player", line: "Don't let the crown fool you — still counting coins like everyone else." },
+    { speaker: "vendor", line: "Good. That's exactly how we like our customers." }
+  ]
+};
+
+function greetPlayer(force) {
+  const bank = GREETINGS[heroTierKey] || GREETINGS.tier1;
+  shopDialogue.script = bank;
+  shopDialogue.play(!!force);
+}
+
+// A short reaction from Angel and Elaiza every time your inventory changes
+// (i.e. every time a purchase goes through, or fails for lack of coins).
+const REACTIONS = {
+  life_potion: [
+    "A Life Potion? Smart. Can't fight monsters on an empty tank.",
+    "Sensible. A fully-healed hero is a hero who survives the week."
+  ],
+  hint_potion: [
+    "Ooh, a Hint Potion! I love watching people cheat fate a little.",
+    "Noted. I'll mark that hint token in the ledger."
+  ],
+  exp_potion: [
+    "EXP Potion, nice — chug it and watch that bar fly.",
+    "Fifty experience, logged. You're climbing faster than most."
+  ],
+  double_coins: [
+    "Double Coins for a whole day? Go on, make it rain.",
+    "The jingle starts now. Clock's ticking, hon."
+  ],
+  double_exp: [
+    "Double EXP! Better start grinding, you've got a full day.",
+    "Experience times two. Don't waste it."
+  ],
+  fail: [
+    "Not enough coins, hon. Go clear a few more challenges and come back!",
+    "My ledger doesn't accept promises, only coins."
+  ]
+};
+
+function vendorReact(itemKey, itemName, success) {
+  const lines = success ? (REACTIONS[itemKey] || ["Pleasure doing business."]) : REACTIONS.fail;
+  shopDialogue.script = [
+    { speaker: "player", line: success ? ("I'll take the " + itemName + ".") : ("I want the " + itemName + "...") }
+  ].concat(lines.map(l => ({ speaker: "vendor", line: l })));
+  shopDialogue.play(true);
+}
+
+// This script re-runs fresh every time page-nav.js swaps this page in
+// (no real reload happens after the first), so just call this directly
+// instead of waiting for DOMContentLoaded, which only fires once ever.
+greetPlayer(false);
+
+async function buyItem(key) {
+  const btn = document.getElementById('buy-btn-' + key);
+  const card = document.getElementById('shop-card-' + key);
+  const itemName = (SHOP_ITEMS_JS[key] && SHOP_ITEMS_JS[key].name) || "item";
+  btn.disabled = true;
+  const originalText = btn.textContent;
+  btn.textContent = '...';
+
+  try {
+    const res = await fetch(`/app/shop/buy/${key}`, { method: 'POST' });
+    const data = await res.json();
+
+    if (!data.ok) {
+      btn.textContent = originalText;
+      btn.disabled = false;
+      showShopToast(data.error || "Couldn't buy that.", true);
+      card.classList.add('shop-item-shake');
+      setTimeout(() => card.classList.remove('shop-item-shake'), 350);
+      vendorReact(key, itemName, false);
+      return;
+    }
+
+    document.getElementById('shopCoins').textContent = '🪙 ' + data.coins;
+    document.getElementById('invHp').textContent = data.hp + '/' + data.max_hp;
+    document.querySelector('#invHintTokens .inv-num').textContent = data.hint_tokens;
+    document.querySelector('#invLifePotions .inv-num').textContent = data.life_potions;
+    document.getElementById('invXp').textContent = data.xp;
+
+    setBoost('invCoinBoost', data.coin_boost_left);
+    setBoost('invExpBoost', data.exp_boost_left);
+
+    showShopToast(data.message, false);
+    card.classList.add('shop-item-bought');
+    setTimeout(() => card.classList.remove('shop-item-bought'), 500);
+    vendorReact(key, itemName, true);
+
+    (data.level_events || []).forEach(ev => {
+      showShopToast(`⭐ LEVEL UP! You're now Level ${ev.level} — ${ev.title}`, false);
+    });
+  } catch (err) {
+    showShopToast('Something went wrong.', true);
+  }
+
+  btn.textContent = originalText;
+  btn.disabled = false;
+}
+
+// Double Coins / Double EXP countdowns (one timer per tile; setBoost restarts it after a purchase)
+const boostTimers = {};
+function setBoost(id, seconds) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  clearTimeout(boostTimers[id]);
+  let left = parseInt(seconds || 0, 10);
+  const tick = () => {
+    if (left <= 0) { el.textContent = '—'; return; }
+    const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+    el.textContent = '⏳ ' + h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    left--;
+    boostTimers[id] = setTimeout(tick, 1000);
+  };
+  tick();
+}
+setBoost('invCoinBoost', document.getElementById('invCoinBoost').dataset.left);
+setBoost('invExpBoost', document.getElementById('invExpBoost').dataset.left);
+
+function showShopToast(message, isError) {
+  const stack = document.getElementById('toastStack');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + (isError ? 'toast-error' : 'toast-success');
+  toast.textContent = message;
+  stack.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+
+// The Buy / Talk buttons use inline onclick="..." handlers, which look these up on window.
+window.greetPlayer = greetPlayer;
+window.buyItem = buyItem;
+})();
+</script>
+{% endblock %}

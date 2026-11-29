@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Announcements — Python Quest{% endblock %}
+{% block content %}
+<div class="topbar"><div class="topbar-title">📣 Announcements</div></div>
+
+<div class="card mb-24" style="max-width:700px;">
+  <h4>Publish New Announcement</h4>
+  <form method="POST">
+    <div class="form-group"><label>Title</label><input type="text" name="title" required></div>
+    <div class="form-group"><label>Body</label><textarea name="body" required></textarea></div>
+    <button class="btn btn-primary" type="submit">Publish to All Students</button>
+  </form>
+</div>
+
+<div class="card">
+  <h4>Past Announcements</h4>
+  {% for a in announcements %}
+    <div style="padding:14px 0; border-bottom:1px solid var(--border);">
+      <div class="flex-between"><strong>{{ a.title }}</strong><span class="text-muted" style="font-size:12px;">{{ a.created_at.strftime('%b %d, %Y') }}</span></div>
+      <p class="text-muted mt-8" style="margin:6px 0 0;">{{ a.body }}</p>
+    </div>
+  {% else %}
+    <p class="text-muted">No announcements published yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

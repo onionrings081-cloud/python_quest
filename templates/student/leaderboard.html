@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — Python Quest{% endblock %}
+{% block content %}
+<div class="scene-page leaderboard-page">
+
+  <div class="scene-topbar">
+    <div class="scene-sign">
+      <div class="scene-title">Leaderboard</div>
+      <div class="scene-sub">{% if my_rank %}You are ranked #{{ my_rank }} globally{% else %}Compete for the top spot!{% endif %}</div>
+    </div>
+    {% if my_rank %}
+    <div class="scene-plaque">
+      <span class="scene-plaque-label">Your Rank</span>
+      <span class="scene-plaque-value">#{{ my_rank }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if ranked %}
+  {% set top = ranked[:3] %}
+  <div class="lb-podium">
+    {% for idx in [1, 0, 2] %}{% if top|length > idx %}{% set r = top[idx] %}
+    <div class="lb-pod lb-pod-{{ r.rank }}{{ ' lb-me' if r.user.id == current_user.id }}">
+      <div class="lb-pod-card">
+        {% if r.rank == 1 %}
+        <svg class="lb-crown" width="34" height="24" viewBox="0 0 17 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 3h2v2h1V2h2v3h1V1h2v4h1V2h2v3h1V3h2v7H1z"/><path d="M1 11h15v1H1z"/></svg>
+        {% endif %}
+        <div class="lb-avatar">{{ r.user.full_name[0] }}</div>
+        <div class="lb-name">{{ r.user.full_name }}{% if r.user.id == current_user.id %} <span class="pill pill-easy">You</span>{% endif %}</div>
+        <div class="lb-title">Lv {{ r.profile.level }} · {{ r.profile.title }}</div>
+        <div class="lb-xp">{{ r.profile.total_xp }} XP</div>
+      </div>
+      <div class="lb-pedestal"><span>{{ r.rank }}</span></div>
+    </div>
+    {% endif %}{% endfor %}
+  </div>
+
+  {% if ranked|length > 3 %}
+  <div class="scene-panel">
+    <div class="scene-panel-head"><h4>The Ranks</h4></div>
+    <table class="scene-table lb-table">
+      <thead><tr><th>#</th><th>Player</th><th>Level</th><th>XP</th></tr></thead>
+      <tbody>
+        {% for r in ranked[3:] %}
+        <tr class="{{ 'lb-row-me' if r.user.id == current_user.id }}">
+          <td class="lb-rank-cell">{{ r.rank }}</td>
+          <td>{{ r.user.full_name }} {% if r.user.id == current_user.id %}<span class="pill pill-easy">You</span>{% endif %}</td>
+          <td>{{ r.profile.level }} · {{ r.profile.title }}</td>
+          <td class="lb-xp-cell">{{ r.profile.total_xp }} XP</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="scene-panel"><p class="scene-empty">No players yet. Be the first!</p></div>
+  {% endif %}
+
+</div>{# /.leaderboard-page #}
+{% endblock %}

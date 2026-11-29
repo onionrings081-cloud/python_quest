@@ -1,0 +1,5 @@
+{# Guided spotlight tour over the REAL navigation. Included by base.html only while a
+   brand-new student is on the "tour" stage of onboarding (see services/onboarding_service). #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
+<script>window.__PQ_TOUR__ = {{ onboarding_tour|tojson }};</script>
+<script src="{{ url_for('static', filename='js/onboarding_tour.js') }}"></script>
